@@ -131,7 +131,7 @@ class _WelcomeMixin:
                 {"title": "your favourite apps", "text": ["Tick the ones you open most. They go in the Start menu, and fav 1, fav 2… launch them."
                                                           if favs() else "Still looking for your apps… (this page updates in a moment)"],
                  "rows": [(n, "check", (lambda n=n: n in cfg.get("favorites", [])), (lambda v, n=n: toggle_fav(n)), None) for n in favs()]},
-                {"title": "a password", "text": ["It locks ARCH when you step away (lockpc / your hotkey) and protects the vault,",
+                {"title": "a password", "text": ["It locks ARCH when you step away (type: lock now) and protects the vault,",
                                                  "where your logins and 2FA codes live. You can skip this and do it later: lock set."],
                  "rows": [("✓ password is set · change it" if cfg.get("lock_hash") else "set a password", "button",
                            None, lambda v=None: self._ask_new_password(), None)]},

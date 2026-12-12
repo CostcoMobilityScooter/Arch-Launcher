@@ -54,6 +54,7 @@ PARTS = (
     "games_library.py",
     "home_media.py",
     "gaming.py", "friends.py",
+    "lockscreen.py",
     "main.py",
 )
 

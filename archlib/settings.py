@@ -51,6 +51,10 @@ class _SettingsMixin:
                             setattr(self, "speaker", None)), (-5, 5, 1)),
             ]),
             ("Security", [
+                ("Lock ARCH when away (min)" + ("" if cfg.get("lock_hash") else " (type: lock set)"), "choice",
+                 lambda: str(cfg.get("lock_after", 0) or "off"), lambda v: q(self.c_lock, "after " + v),
+                 lambda: ["off", "1", "5", "10", "15", "30", "60"]),
+                ("Block the Windows key and Alt+Tab while locked", "toggle", tog("strict_lock"), lambda v: q(self.c_lock, "strict " + on_off(v)), None),
                 ("Vault locks after (min)", "choice", lambda: str(cfg.get("vault_timeout", 15)),
                  lambda v: (cfg.__setitem__("vault_timeout", int(v)), self.save()), lambda: ["5", "15", "30", "60", "0"]),
                 ("Allow breach checks", "toggle", tog("vault_breach_ok", False), flip("vault_breach_ok", False), None),

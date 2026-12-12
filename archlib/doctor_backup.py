@@ -228,6 +228,7 @@ class _DoctorMixin:
         self.cfg["seen_version"] = VERSION
 
     WHATS_NEW = [
+        "a plain new lock screen: just a terminal asking for your password · lock after 10 locks ARCH when you're away",
         "ARCH opens on the home screen now · boot console starts it on the command line instead",
         "ARCH updates itself: new versions download quietly and install the next time ARCH starts · update auto off stops it",
         "a new old logo: a beige 80s computer",

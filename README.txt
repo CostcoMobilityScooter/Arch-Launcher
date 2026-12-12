@@ -19,6 +19,7 @@ FIRST RUN
   tour          the welcome tour again · about · keys (every shortcut) · report (problem report)
   mem           memory use (mem trim)
   lock set      add a password (it also protects the vault)
+  lock now      lock ARCH · lock after 10 locks it when you've been away 10 minutes
   vault         your logins, secure notes and 2FA codes, all encrypted (names too) · code github copies a 2FA code
                 ctrl+n adds, ctrl+e edits right in the vault · a health score flags weak/reused passwords
                 vault gen (strong password) · vault check (also leaked ones) · vault import <csv>

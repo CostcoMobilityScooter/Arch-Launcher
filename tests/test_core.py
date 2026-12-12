@@ -562,6 +562,41 @@ class Updates(unittest.TestCase):
         self.assertEqual(os.listdir(os.path.join(self.base, "archlib")), ["base.py"])
 
 
+class LockScreen(unittest.TestCase):
+    def test_waits_grow(self):
+        self.assertEqual([A.lock_wait(n) for n in (0, 4, 5, 6, 7, 8, 9, 50)], [0, 0, 30, 60, 120, 240, 300, 300])
+
+    def test_note(self):
+        self.assertIsNone(A.tries_note([]))
+        self.assertTrue(A.tries_note([0]).startswith("1 wrong password was"))
+        self.assertTrue(A.tries_note([0, 60]).startswith("2 wrong passwords were"))
+
+    def test_locks_itself_only_when_away(self):
+        app = types.SimpleNamespace(cfg={"lock_after": 10, "lock_hash": "x"}, locked=False, prompt_mode=None, player=None,
+                                    last_activity=0, _something_fullscreen=lambda: False, n=0)
+        app.show_lock = lambda: setattr(app, "n", app.n + 1)
+        real, idle = A.system_idle, [0]
+        A.system_idle = lambda: idle[0]
+        self.addCleanup(setattr, A, "system_idle", real)
+        tick = lambda: A._LockMixin._lock_idle_tick(app)
+        tick()
+        self.assertEqual(app.n, 0)
+        idle[0] = 601
+        tick()
+        self.assertEqual(app.n, 1)
+        for k, v in (("player", {}), ("locked", True), ("_something_fullscreen", lambda: True)):
+            old = getattr(app, k)
+            setattr(app, k, v or {"x": 1})
+            tick()
+            setattr(app, k, old)
+        for k, v in (("play_active", {"g": 1}), ("lock_after", 0), ("lock_hash", "")):
+            old = app.cfg.get(k)
+            app.cfg[k] = v
+            tick()
+            app.cfg[k] = old
+        self.assertEqual(app.n, 1)
+
+
 class Sound(unittest.TestCase):
     def test_takes(self):
         a, b = A.Take(0.16, "key0"), A.Take(0.16, "key1")

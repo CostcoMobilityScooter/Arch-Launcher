@@ -197,6 +197,7 @@ DEFAULT_CONFIG = {
     "gemini_api_key": "",
     "gemini_model": "gemini-2.5-flash",
     "strict_lock": True,
+    "lock_after": 0,
     "sticky": "",
     "cmd_history": [],
     "boot_screen": True,

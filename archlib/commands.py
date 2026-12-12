@@ -77,7 +77,7 @@ HELP_EXAMPLES = {
     "search": ["search python tkinter"],
     "weather": ["weather", "weather Tokyo"],
     "news": ["news"],
-    "lock": ["lock set", "lock now", "lock strict on"],
+    "lock": ["lock set", "lock now", "lock after 10", "lock strict on"],
     "vault": ["vault", "vault add github", "vault get github", "vault gen", "vault gen easy", "vault check",
               "vault import ~/Downloads/passwords.csv", "vault lock", "vault anim short"],
     "code": ["code github"],

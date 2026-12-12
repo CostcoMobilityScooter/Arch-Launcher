@@ -1548,8 +1548,8 @@ class _CommandsMixin:
 
     # ── Security ──────────────────────────────────────────────────────────────
 
-    @command("lock", "password lock screen", "lock set | now | clear | recovery | strict on|off", group="Security",
-             complete=lambda a, h: ["set", "now", "clear", "recovery", "strict"])
+    @command("lock", "password lock screen", "lock set | now | after <minutes|off> | clear | recovery | strict on|off", group="Security",
+             complete=lambda a, h: ["set", "now", "after", "clear", "recovery", "strict"])
     def c_lock(self, arg):
         sub, _, rest = arg.partition(" ")
         has = bool(self.cfg.get("lock_hash"))
@@ -1587,6 +1587,17 @@ class _CommandsMixin:
                     self.vault_master = unwrap_key(self.cfg.get("vault_keys", {}).get("pw"), pw)
                 self.set_password(pw, fresh_recovery=True)
             self.ask("current password: ", regen, secret=True)
+        elif sub == "after":
+            m = re.match(r"\d+", rest.strip())
+            if not m and rest.strip().lower() not in ("off", "never"):
+                self.line("Say how many minutes, like  lock after 10,  or  lock after off.", "err")
+                return
+            self.cfg["lock_after"] = mins = min(600, int(m.group())) if m else 0
+            self.save()
+            self.line(f"ARCH locks after {mins} minute{'s' if mins != 1 else ''} without the keyboard or mouse. It waits while you "
+                      "play a game or watch something." if mins else "ARCH won't lock by itself.", "good")
+            if mins and not has:
+                self.line("It needs a password first: lock set", "err")
         elif sub == "strict":
             on = rest.strip().lower() in ("on", "true", "1", "yes")
             self.cfg["strict_lock"] = on
@@ -1596,6 +1607,8 @@ class _CommandsMixin:
                 self.line("Strict mode needs the keyboard package: pip install keyboard", "dim")
         else:
             self.kv("lock", "on" if has else "off", tag="info" if has else "dim")
+            mins = self.cfg.get("lock_after", 0)
+            self.kv("by itself", f"after {mins} min away" if mins and has else "off (lock after 10)")
             self.kv("strict", "on" if self.cfg.get("strict_lock", True) else "off")
             self.line("ARCH's lock hides your screen; it isn't a replacement for your Windows sign-in.", "dim")
 
