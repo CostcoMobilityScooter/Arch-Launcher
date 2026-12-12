@@ -216,6 +216,8 @@ class _FocusMixin:
         if br:
             for t in br["tabs"]:
                 u = t["url"]
+                if t.get("own"):                          # your browser keeps track of its own tabs
+                    continue
                 if u.startswith("http://127.0.0.1"):
                     u = "arch://" + urllib.parse.urlparse(u).path.strip("/")
                 tabs.append(u)

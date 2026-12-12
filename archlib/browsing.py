@@ -184,6 +184,11 @@ class _BrowsingMixin:
             self.open_url(url or "https://www.google.com")
             self.line("ARCH's built-in browser needs Windows with Edge or pywebview; opened your usual browser.", "dim")
             return
+        if self._own_takes(url):
+            if self.own_open(url, count):
+                return
+            self.line("ARCH can't show your default browser, so this is ARCH's own.", "dim")
+            self.set_web_browser(False)
         self._browser_overlay()
         br = self.browser
         if br and br["proc"].poll() is None:
@@ -300,7 +305,7 @@ class _BrowsingMixin:
 
     def _browser_send(self, cmd, arg="", tid=None):
         br = self.browser
-        if not br or br["proc"].poll() is not None or br["backend"] != "webview":
+        if not br or br["proc"].poll() is not None or br["backend"] != "webview" or (not tid and self._own_active()):
             return False
         try:
             br["proc"].stdin.write(f"{cmd} {tid or br['active']} {arg}".rstrip() + "\n")
@@ -313,6 +318,10 @@ class _BrowsingMixin:
         url = to_address(text, self.SEARCH_ENGINES.get(self.cfg.get("search_engine", "google"), self.SEARCH_ENGINES["google"]))
         if not url or not self.focus_allows_url(url):
             return
+        if self._own_takes(url):
+            self.open_browser(url)
+            return
+        self._arch_tab()
         br = self.browser
         if not br or br["proc"].poll() is not None:
             self.open_browser(url)
@@ -346,6 +355,10 @@ class _BrowsingMixin:
             self.open_browser(target)
             return
         url = to_address(target, self.SEARCH_ENGINES.get(self.cfg.get("search_engine", "google"))) if target else self._hub_url("/home")
+        if self._own_takes(url):
+            self.open_browser(url)
+            return
+        self._arch_tab() if br["backend"] != "webview" else None
         if br["backend"] != "webview":                   # Edge mode has a single window: a new tab replaces the page
             self.browser_go(url)
             return
@@ -386,6 +399,13 @@ class _BrowsingMixin:
         tabs = br["tabs"]
         idx = next((i for i, t in enumerate(tabs) if t["id"] == tid), None)
         if idx is None:
+            return
+        if tabs[idx].get("own"):
+            self._own_close(tabs[idx])
+            return
+        if self._own_tab() and len(tabs) == 2:            # ARCH's last page holds the browser together, so it goes home instead
+            self._browser_send("go", self._hub_url("/home"), tid)
+            self.browser_switch("own")
             return
         if len(tabs) == 1:
             self.close_browser()
@@ -447,6 +467,7 @@ class _BrowsingMixin:
         self._draw_browser_bar()
 
     def close_browser(self):
+        self._own_release()
         br, self.browser = self.browser, None
         if br:
             try:
@@ -497,7 +518,8 @@ class _BrowsingMixin:
     def _browser_rect(self):
         b = self.body
         x, y, w, h = b.winfo_rootx(), b.winfo_rooty(), max(b.winfo_width(), 400), max(b.winfo_height(), 300)
-        return x, y + self.BAR_H, w, h - self.BAR_H
+        bar = self.TAB_H + 1 if self._own_active() else self.BAR_H       # your browser brings its own address bar
+        return x, y + bar, w, h - bar
 
     def _position_browser(self):
         self._emb_place("browser")
@@ -572,13 +594,14 @@ class _BrowsingMixin:
         c, P, br = ov["widget"], self.P, self.browser
         c.delete("all")
         W = max(c.winfo_width(), 600)
-        TH, H = self.TAB_H, self.BAR_H
+        own = self._own_active()
+        TH, H = self.TAB_H, self.TAB_H if own else self.BAR_H
         c.create_rectangle(0, 0, W, H, fill=P["bar"], outline="")
         ov["hits"] = []
         # tab strip
         tabs = (br or {}).get("tabs", [])
         n = max(1, len(tabs))
-        tw = max(90, min(220, (W - 70) / n))
+        tw = max(90, min(220, (W - 70 - 80 * own) / n))
         x = 8
         for t in tabs:
             on = br and t["id"] == br["active"]
@@ -598,6 +621,16 @@ class _BrowsingMixin:
         c.create_text(x + 16, (4 + TH) / 2, text="+", font=self.f_main, fill=P["fg"])
         ov["hits"].append((x + 2, 6, x + 30, TH - 2, ("newtab", None)))
         c.create_line(0, TH, W, TH, fill=P["fg"])
+        if own:
+            ov["entry_id"] = None
+            right = W - 12
+            for act, glyph in (("full", "⛶"), ("window", "⧉")):
+                c.create_text(right - 15, (4 + TH) / 2, text=glyph, font=self.f_main, fill=P["fg"])
+                ov["hits"].append((right - 30, 4, right, TH, (act, None)))
+                right -= 36
+            if not br["hwnd"]:
+                c.create_text(W / 2, H + 40, text=f"opening {br['page_title']}…", font=self.f_small, fill=P["dim"])
+            return
         # navigation row
         y0, y1 = TH + 8, H - 8
         c.create_line(0, H - 1, W, H - 1, fill=P["dim"])
@@ -648,9 +681,9 @@ class _BrowsingMixin:
         self.save()
 
     @command("browse", "a web browser inside ARCH",
-             "browse [address or search] | new [address] | tabs | tab <n> | closetab [n] | size fit|full|window | bookmarks | history | engine google|ddg|bing | close",
+             "browse [address or search] | new [address] | tabs | tab <n> | closetab [n] | size fit|full|window | bookmarks | history | engine google|ddg|bing | use mine|arch | close",
              group="Web", aliases=("web", "www", "browser"),
-             complete=lambda a, h: ["new", "tabs", "tab", "closetab", "size", "bookmarks", "history", "engine", "close"])
+             complete=lambda a, h: ["new", "tabs", "tab", "closetab", "size", "bookmarks", "history", "engine", "use", "close"])
     def c_browse(self, arg):
         sub, _, rest = arg.partition(" ")
         if sub == "close":
@@ -691,6 +724,17 @@ class _BrowsingMixin:
             else:
                 self.browser_close_tab(tid)
             return
+        if sub == "use":
+            want, info = rest.strip().lower(), default_browser()
+            if want in ("mine", "own", "my browser") and not info:
+                self.line("ARCH can't show your default browser inside it. These work: DuckDuckGo, Chrome, Edge, Firefox, Brave, Opera, Vivaldi.", "err")
+                return
+            if want in ("mine", "own", "my browser", "arch"):
+                self.set_web_browser(want != "arch")
+            own = self.cfg.get("web_browser") == "own" and info
+            self.line(f"Websites open in {info['name']}, inside ARCH." if own else "Websites open in ARCH's own browser.", "good")
+            self.line("Switch:  browse use arch" if own else "Use your everyday browser instead:  browse use mine", "dim")
+            return
         if sub == "engine":
             if rest.strip() in self.SEARCH_ENGINES:
                 self.cfg["search_engine"] = rest.strip()
@@ -710,7 +754,7 @@ class _BrowsingMixin:
             if items:
                 self.line("go <n> opens one", "dim")
             return
-        self.open_browser(arg or None)
+        self.open_browser(arg) if arg else self.open_web()
 
     @command("library", "your videos and music, with thumbnails", "library [rescan | add <folder> | rm <folder>]",
              group="Web", aliases=("lib",), complete=lambda a, h: ["rescan", "add", "rm"])

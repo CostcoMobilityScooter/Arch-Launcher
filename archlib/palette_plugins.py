@@ -161,7 +161,7 @@ class _PaletteMixin:
                 else:
                     self.execute(val)
             elif what == "arch":
-                {"browser": lambda: self.open_browser(), "youtube": lambda: self.open_youtube_grid(),
+                {"browser": self.open_web, "youtube": lambda: self.open_youtube_grid(),
                  "library": lambda: self.c_library(""), "settings": self.open_settings, "help": self.open_help}.get(
                     val, lambda: self.open_app(val))()
             elif what == "app":

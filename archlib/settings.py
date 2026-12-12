@@ -95,6 +95,8 @@ class _SettingsMixin:
                 ("Player opens as", "choice", lambda: cfg.get("player_layout", "fit"),
                  lambda v: (cfg.__setitem__("player_layout", v), self.save(), self.player and self.emb_layout("player", v)),
                  lambda: list(self.EMB_LAYOUTS["player"])),
+                ("Websites open in", "choice", lambda: "your browser" if cfg.get("web_browser") == "own" else "ARCH",
+                 lambda v: self.set_web_browser(v != "ARCH"), lambda: ["ARCH", "your browser"]),
                 ("Browser opens as", "choice", lambda: cfg.get("browser_layout", "fit"),
                  lambda v: (cfg.__setitem__("browser_layout", v), self.save(), self.browser and self.emb_layout("browser", v)),
                  lambda: list(self.EMB_LAYOUTS["browser"])),

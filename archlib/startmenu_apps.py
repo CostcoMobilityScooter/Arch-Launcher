@@ -498,8 +498,8 @@ class _StartAppsMixin:
             toggle_start(False)
             t = it["type"]
             if t == "archapp":
-                {"settings": self.open_settings, "browser": lambda: self.open_browser(), "discord": self.open_discord_app,
-                 "home": lambda: self.open_browser(),
+                {"settings": self.open_settings, "browser": self.open_web, "discord": self.open_discord_app,
+                 "home": self.open_home,
                  "games": lambda: self.c_games(""),
                  "youtube": lambda: self.open_youtube_grid(), "library": lambda: self.c_library("")}.get(
                     it["label"], lambda: self.open_app(it["label"]))()

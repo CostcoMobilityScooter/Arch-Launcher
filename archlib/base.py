@@ -221,6 +221,7 @@ DEFAULT_CONFIG = {
     "search_engine": "google",
     "player_layout": "fit",
     "browser_layout": "fit",
+    "web_browser": "arch",
     "player_win_rect": None,
     "browser_win_rect": None,
     "browser_bookmarks": [],
@@ -251,7 +252,7 @@ DEFAULT_CONFIG = {
     "index_roots": [],
     "remote_port": 47654,
     "remote_autostart": False,
-    "update_repo": "CostcoMobilityScooter/arch",
+    "update_repo": "CostcoMobilityScooter/Arch-Launcher",
     "update_branch": "main",
     "update_check": True,
     "update_auto": True,
@@ -294,6 +295,8 @@ def load_config(path=None):
                 cfg = {}
     for k, v in DEFAULT_CONFIG.items():
         cfg.setdefault(k, _copy(v))
+    if str(cfg["update_repo"]).lower() == "costcomobilityscooter/arch":      # the repo was renamed in December 2026
+        cfg["update_repo"] = DEFAULT_CONFIG["update_repo"]
     return cfg, warning
 
 

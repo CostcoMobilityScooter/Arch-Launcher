@@ -55,6 +55,7 @@ GETTING AROUND
 BROWSING
   browse <site or search>   a web browser inside ARCH (★ bookmarks, F11 fullscreen, esc hides it)
                 tabs: ctrl+t new · ctrl+w close · ctrl+tab switch · or click the tab strip
+  browse use mine   open websites in your everyday browser, inside ARCH, with your logins and bookmarks
   yt            YouTube with thumbnails (needs: yt key)     yt <search> for a quick list
   library       your own videos and music: previews, albums with cover art, favorites
   browse        the home screen: continue playing, recent games and clips, now playing

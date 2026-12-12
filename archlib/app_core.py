@@ -1738,6 +1738,9 @@ class _CoreMixin:
     def open_url(self, url):
         if not re.match(r"^[a-z][a-z0-9+.-]*:", url, re.I):
             url = "https://" + url
+        if self._own_takes(url):
+            self.open_browser(url)
+            return
         self.ui_sound.play("launch")
         self.progress_line("opening", url if len(url) < 70 else url[:67] + "…", dur=0.35)
         try:

@@ -228,6 +228,7 @@ class _DoctorMixin:
         self.cfg["seen_version"] = VERSION
 
     WHATS_NEW = [
+        "your own browser works inside ARCH, with your logins and bookmarks: browse use mine",
         "shell mode works like a real desktop: ARCH stays behind your apps, minimized windows hide, background apps have a list",
         "shell off brings Explorer back and makes ARCH a normal app right away · sound, display and startup settings open in shell mode",
         "a plain new lock screen: just a terminal asking for your password · lock after 10 locks ARCH when you're away",

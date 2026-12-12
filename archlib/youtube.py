@@ -486,6 +486,9 @@ class _YouTubeMixin:
         if not w.get("visible", True):
             u.ShowWindow(hwnd, 0)
             return
+        if which == "browser" and self._own_active():
+            self._own_place(w)
+            return
         layout = w.get("layout", "fit")
         framed = layout == "window"
         if bool(w.get("framed")) != framed:

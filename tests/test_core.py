@@ -251,6 +251,45 @@ class PhoneRemote(unittest.TestCase):
         self.assertTrue(A.Arch._remote_may_open(self._stub(False), r"C:\anything\x.bat"))
 
 
+class OwnBrowser(unittest.TestCase):
+    """Your everyday browser as a tab in ARCH."""
+
+    def app(self, **cfg):
+        a = A.Arch.__new__(A.Arch)
+        a.cfg, a.focus, a.player_backend = dict({"web_browser": "own"}, **cfg), None, lambda: "webview"
+        a.browser = {"tabs": [{"id": "1", "hwnd": 1, "url": "x", "page_title": ""}, {"id": "own", "own": True, "hwnd": 2}], "active": "own"}
+        return a
+
+    def test_titles(self):
+        self.assertEqual(A.page_title("New Tab - DuckDuckGo", "DuckDuckGo"), "New Tab")
+        self.assertEqual(A.page_title("a - b - Google Chrome", "Chrome"), "a - b")
+        self.assertEqual(A.page_title("", "DuckDuckGo"), "DuckDuckGo")
+
+    @unittest.skipUnless(A.IS_WIN and A.psutil, "Windows only")
+    def test_which_pages_go_there(self):
+        a = self.app()
+        self.assertTrue(a._own_takes("https://example.com"))
+        self.assertFalse(a._own_takes("http://127.0.0.1:5000/home?k=1"))      # ARCH's own pages stay in ARCH
+        self.assertFalse(a._own_takes("steam://run/1"))
+        self.assertFalse(a._own_takes(None))
+        self.assertFalse(self.app(web_browser="arch")._own_takes("https://example.com"))
+        a.focus = {"end": 0}                                                  # focus mode can only block sites in ARCH's
+        self.assertFalse(a._own_takes("https://example.com"))
+
+    def test_commands_dont_reach_the_wrong_tab(self):
+        a = self.app()
+        a.browser.update(backend="webview", proc=type("P", (), {"poll": lambda s: None})())
+        self.assertFalse(a._browser_send("reload"))
+
+    def test_renamed_repo(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "c.json")
+            for repo, want in (("CostcoMobilityScooter/arch", "CostcoMobilityScooter/Arch-Launcher"), ("me/mine", "me/mine")):
+                with open(p, "w") as f:
+                    A.json.dump({"update_repo": repo}, f)
+                self.assertEqual(A.load_config(p)[0]["update_repo"], want)
+
+
 class ShellMode(unittest.TestCase):
     """ARCH as the Windows desktop: the safety net must hand the desktop back to Explorer."""
 
