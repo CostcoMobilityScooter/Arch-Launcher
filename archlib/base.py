@@ -69,7 +69,7 @@ except ImportError:
     Fernet = None
     InvalidToken = Exception
 
-VERSION = "13.2"
+VERSION = "13.3"
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
 NO_WINDOW = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW: stops console windows flashing
