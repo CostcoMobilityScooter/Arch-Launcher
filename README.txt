@@ -104,7 +104,8 @@ good) or a red cross (open it and send the log so it can be fixed).
 You can also run them yourself:  python -m unittest discover -s tests -v
 
 UPDATING
-  update checks for a new version (once ARCH is on GitHub; see PUBLISHING.txt).
+  ARCH checks for new versions by itself and installs them the next time it starts.
+  update gets a new version right away. update auto off stops the automatic ones.
   Installing a newer setup over the old one also works. Your data is never touched.
 
 

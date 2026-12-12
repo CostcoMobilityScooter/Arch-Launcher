@@ -1406,7 +1406,7 @@ class _CoreMixin:
             if int(now) % 5 == 0:
                 self._poll_np()
         if (self.booted and self.cfg.get("update_check", True) and now - self.launch_time > 20
-                and now - float(self.cfg.get("last_update_check") or 0) > 86400):
+                and now - float(self.cfg.get("last_update_check") or 0) > UPDATE_EVERY and not self.cfg.get("play_active")):
             self._background_update_check()
         idle = self.cfg.get("inactivity_screensaver", 0) or 0
         if (idle and not self.locked and not self.overlay and not self.prompt_mode

@@ -22,27 +22,27 @@ everyone who installs it, and automatic tests on a real Windows PC. It's free.
    The automatic Windows tests now run: open the Actions tab to watch them.
    A green check means everything works on real Windows.
 
-4. PUBLISH A RELEASE (what updates and downloads come from)
-   On your PC, double-click BUILD_INSTALLER.bat. It makes, in the dist folder:
-       ARCH-Setup-<version>.exe     ARCH-<version>.zip     SHA256SUMS.txt
-   On GitHub: Releases (right side) → Draft a new release.
-   Tag: v<version> (for example v10.1)   ·   Title: ARCH <version>
-   Description: what changed (whatsnew in ARCH lists it).
-   Drag the three files from dist into the box at the bottom → Publish release.
+4. PUBLISH A NEW VERSION (one button)
+   First upload the files you changed, as in step 3. Then on GitHub:
+   Actions tab → release (on the left) → Run workflow. Type the new version
+   number and what's new (put ; between points), then press the green button.
 
-   From now on, everyone's ARCH finds new releases by itself (update check, or
-   it tells them once a day). Installed copies update with the new installer;
-   folder copies update from the zip. The SHA256SUMS file lets ARCH check the
-   downloads weren't damaged or swapped.
+   In about 10 minutes GitHub sets the version number everywhere, runs the tests,
+   builds the installer and zip, checks that both start, publishes the release and
+   updates the webpage. If a check fails, nothing is published.
+   Untick "Publish it" for a practice run.
+
+   Everyone's ARCH finds the new version by itself and installs it the next time
+   ARCH starts. The SHA256SUMS file lets ARCH check the download wasn't damaged.
 
 5. IF YOUR GITHUB NAME ISN'T CostcoMobilityScooter
    In ARCH type:  update repo <your-name>/arch
    and change the two lines with CostcoMobilityScooter in installer\ARCH.iss
    (AppPublisher and AppPublisherURL) before building.
 
-6. NEXT VERSIONS
-   Upload the changed files (or everything again) → run BUILD_INSTALLER.bat →
-   draft a new release with the next number. That's it.
+6. BUILDING IT ON YOUR OWN PC (optional)
+   BUILD_INSTALLER.bat makes the same files in the dist folder. It needs Python
+   and Inno Setup, and you would attach the files to a release yourself.
 
 
 ABOUT "WINDOWS PROTECTED YOUR PC"

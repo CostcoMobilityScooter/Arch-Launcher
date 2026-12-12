@@ -1,5 +1,98 @@
 """ARCH · self-updater: part of the Arch class (see archlib/main.py)."""
 
+UPDATE_EVERY = 6 * 3600                                           # seconds between checks
+UPDATE_DIR = os.path.join(DATA_DIR, "updates")                    # a new version waits here for the next start
+
+
+def swap_in_zip(data, base):
+    """Puts a release zip's files over the ones in base. The old files are kept in update_backups, and put back if
+    anything goes wrong halfway."""
+    import io
+    import zipfile
+    z = zipfile.ZipFile(io.BytesIO(data))
+    entry = next((n for n in z.namelist() if n.endswith("arch.py") and n.count("/") <= 1), None)
+    if not entry:
+        raise RuntimeError("that zip doesn't look like ARCH")
+    prefix = entry[:-len("arch.py")]
+    files = {n[len(prefix):]: z.read(n) for n in z.namelist() if n.startswith(prefix) and not n.endswith("/")}
+    files = {n: b for n, b in files.items() if not n.startswith(("update_backups/", "browser_data/")) and
+             os.path.basename(n) not in ("arch_config.json", "arch_errors.log", "portable.txt")}
+    for n, b in files.items():
+        if ".." in n.split("/") or ":" in n or "\\" in n or n.startswith("/"):
+            raise RuntimeError("that zip has files that belong outside ARCH's folder")
+        if n.endswith(".py"):
+            compile(b.decode("utf-8"), n, "exec")                 # refuse anything that isn't valid Python
+    backup = os.path.join(base, "update_backups", dt.datetime.now().strftime("%Y%m%d-%H%M%S"))
+    for n in files:
+        cur = os.path.join(base, n)
+        if os.path.isfile(cur):
+            os.makedirs(os.path.dirname(os.path.join(backup, n)), exist_ok=True)
+            shutil.copy2(cur, os.path.join(backup, n))
+    done = []
+    try:
+        for n, b in files.items():
+            dest = os.path.join(base, n)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest + ".tmp", "wb") as f:
+                f.write(b)
+        for n in files:
+            os.replace(os.path.join(base, n) + ".tmp", os.path.join(base, n))
+            done.append(n)
+    except OSError:
+        for n in files:
+            try:
+                if n in done and os.path.exists(os.path.join(backup, n)):
+                    shutil.copy2(os.path.join(backup, n), os.path.join(base, n))
+                elif n not in done:
+                    os.remove(os.path.join(base, n) + ".tmp")
+            except OSError:
+                pass
+        raise
+
+
+def staged_update():
+    """What's waiting to be installed ({"version", "kind", "name", "sha256"}), or None."""
+    try:
+        with open(os.path.join(UPDATE_DIR, "ready.json"), encoding="utf-8") as f:
+            up = json.load(f)
+        return up if all(isinstance(up.get(k), str) for k in ("version", "kind", "name", "sha256")) else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def install_staged_update(cfg):
+    """Runs as ARCH starts, before its window. Returns "restart" (files swapped, start again), "installer" (it's running and
+    opens ARCH afterwards) or None (carry on starting). Each version is tried once, so a bad one can't keep ARCH from opening."""
+    if not os.path.isdir(UPDATE_DIR) or SAFE_MODE or SHELL_MODE:
+        return None
+    up = staged_update()
+    if not up or not cfg.get("update_auto", True) or version_tuple(up["version"]) <= version_tuple(VERSION) \
+            or cfg.get("update_tried") == up["version"]:
+        shutil.rmtree(UPDATE_DIR, ignore_errors=True)             # used already, or not wanted any more
+        return None
+    try:
+        cfg["update_tried"] = up["version"]
+        save_config(cfg)
+        path = os.path.join(UPDATE_DIR, os.path.basename(up["name"]))
+        with open(path, "rb") as f:
+            data = f.read()
+        os.remove(os.path.join(UPDATE_DIR, "ready.json"))
+        if hashlib.sha256(data).hexdigest() != up["sha256"]:
+            raise RuntimeError("the downloaded update changed on disk, so it wasn't installed")
+        if up["kind"] == "setup":
+            subprocess.Popen([path, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"], close_fds=True)
+            return "installer"
+        swap_in_zip(data, BASE_DIR)
+        shutil.rmtree(UPDATE_DIR, ignore_errors=True)
+        return "restart"
+    except Exception:
+        try:
+            with open(ERROR_LOG, "a", encoding="utf-8") as f:
+                f.write(f"--- {dt.datetime.now().isoformat()} (update)\n{traceback.format_exc()}\n")
+        except OSError:
+            pass
+        return None
+
 
 class _UpdaterMixin:
     # ══════════════════════════════════════════════════════════════════════════
@@ -62,8 +155,8 @@ class _UpdaterMixin:
         v = re.search(r'^VERSION\s*=\s*"([^"]+)"', base, re.M)
         return (v.group(1) if v else "0"), {"entry": entry, "parts": parts, "raw": raw, "first": base}
 
-    @command("update", "get the newest ARCH (from your GitHub releases)", "update [check | repo <owner/name>]", group="Connect",
-             complete=lambda a, h: ["check", "repo"])
+    @command("update", "get the newest ARCH (from your GitHub releases)", "update [check | auto on|off | repo <owner/name>]", group="Connect",
+             complete=lambda a, h: ["on", "off"] if h == "auto" else ["check", "auto", "repo"])
     def c_update(self, arg):
         if arg.startswith("repo"):
             repo = arg[4:].strip()
@@ -71,6 +164,18 @@ class _UpdaterMixin:
                 self.cfg["update_repo"] = repo
                 self.save()
             self.kv("repo", self.cfg.get("update_repo"))
+            return
+
+        if arg.split()[:1] == ["auto"]:
+            want = arg[4:].strip().lower()
+            if want in ("on", "off"):
+                self.cfg["update_auto"] = want == "on"
+                if want == "on":
+                    self.cfg["update_check"] = True
+                self.save()
+            on = self.cfg.get("update_auto", True) and self.cfg.get("update_check", True)
+            self.kv("auto", "on: new versions download by themselves and install the next time ARCH starts" if on
+                    else "off: type update when you want a new version")
             return
 
         if not self.cfg.get("update_repo"):
@@ -138,35 +243,9 @@ class _UpdaterMixin:
             return
         if not rel.get("zip"):
             raise RuntimeError("that release has no ARCH files attached")
-        import zipfile
-        import io
         data = self._http_get(rel["zip"]["url"], timeout=600)
         check = self._verify(data, rel["zip"]["name"], rel.get("sums"))
-        z = zipfile.ZipFile(io.BytesIO(data))
-        entry = next((n for n in z.namelist() if n.endswith("arch.py") and n.count("/") <= 1), None)
-        if not entry:
-            raise RuntimeError("that zip doesn't look like ARCH")
-        prefix = entry[:-len("arch.py")]
-        files = {n[len(prefix):]: z.read(n) for n in z.namelist() if n.startswith(prefix) and not n.endswith("/")}
-        files = {n: b for n, b in files.items() if not n.startswith(("update_backups/", "browser_data/")) and
-                 os.path.basename(n) not in ("arch_config.json", "arch_errors.log", "portable.txt")}
-        for n, b in files.items():
-            if n.endswith(".py"):
-                compile(b.decode("utf-8"), n, "exec")             # refuse anything that isn't valid Python
-        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-        backup = os.path.join(BASE_DIR, "update_backups", stamp)
-        for n in files:
-            cur = os.path.join(BASE_DIR, n)
-            if os.path.isfile(cur):
-                os.makedirs(os.path.dirname(os.path.join(backup, n)), exist_ok=True)
-                shutil.copy2(cur, os.path.join(backup, n))
-        for n, b in files.items():
-            dest = os.path.join(BASE_DIR, n)
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            with open(dest + ".tmp", "wb") as f:
-                f.write(b)
-        for n in files:
-            os.replace(os.path.join(BASE_DIR, n) + ".tmp", os.path.join(BASE_DIR, n))
+        swap_in_zip(data, BASE_DIR)
         self.plinel(f"Updated to ARCH {ver} ({check}). Restarting…", "good")
         self.call(lambda: self.root.after(900, self.restart))
 
@@ -243,12 +322,45 @@ class _UpdaterMixin:
 
         def work():
             try:
-                ver, _ = self._remote_version()
-                if version_tuple(ver) > version_tuple(VERSION):
+                ver, rel = self._remote_version()
+                if version_tuple(ver) <= version_tuple(VERSION) or getattr(self, "_update_told", None) == ver:
+                    return
+                ready = self._stage_update(ver, rel)
+                self._update_told = ver
+                if ready:
+                    self.call(self.line, f"ARCH {ver} is ready and installs the next time ARCH starts. "
+                                         "Type update to do it now.", "bold")
+                    self.call(self.event, f"ARCH {ver} installs at next start", "update")
+                else:
                     self.call(self.line, f"ARCH {ver} is out. Type update to install it.", "bold")
                     self.call(self.event, f"ARCH {ver} is available", "update")
             except Exception:
-                pass
+                pass                                              # offline or a bad download: the next check tries again
         self.cfg["last_update_check"] = time.time()
         self.save()
         threading.Thread(target=work, daemon=True).start()
+
+    def _stage_update(self, ver, rel):
+        """Downloads a new version for the next start. False when this copy can't or shouldn't install it by itself."""
+        if (not self.cfg.get("update_auto", True) or SHELL_MODE or not isinstance(rel, dict) or rel.get("kind") != "release"
+                or self.cfg.get("update_tried") == ver):
+            return False
+        kind = "setup" if os.path.exists(os.path.join(BASE_DIR, "unins000.exe")) else "zip"
+        asset = rel.get(kind)
+        if not asset or not rel.get("sums"):
+            return False
+        old = staged_update()
+        if old and old["version"] == ver:
+            return True
+        data = self._http_get(asset["url"], timeout=600)
+        if self._verify(data, asset["name"], rel["sums"]) != "verified":
+            return False                                          # nobody is watching, so only a checked file will do
+        shutil.rmtree(UPDATE_DIR, ignore_errors=True)
+        os.makedirs(UPDATE_DIR, exist_ok=True)
+        with open(os.path.join(UPDATE_DIR, asset["name"]), "wb") as f:
+            f.write(data)
+        tmp = os.path.join(UPDATE_DIR, "ready.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"version": ver, "kind": kind, "name": asset["name"], "sha256": hashlib.sha256(data).hexdigest()}, f)
+        os.replace(tmp, os.path.join(UPDATE_DIR, "ready.json"))   # last, so a half-written download is never used
+        return True

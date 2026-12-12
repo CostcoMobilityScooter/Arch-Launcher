@@ -46,6 +46,13 @@ def main():
     if listener is None:
         return
     cfg, warning = load_config()
+    updated = install_staged_update(cfg)
+    if updated:
+        if listener != "unknown":
+            listener.close()                              # the new copy needs the single-instance port
+        if updated == "restart":
+            subprocess.Popen([sys.executable, os.path.abspath(__file__)] + sys.argv[1:], cwd=BASE_DIR, close_fds=True)
+        return
     try:
         app = Arch(cfg, warning, listener if listener != "unknown" else None)
     except Exception:

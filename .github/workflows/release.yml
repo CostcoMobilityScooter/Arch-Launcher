@@ -1,0 +1,105 @@
+# One button that makes a new ARCH version: Actions tab > release > Run workflow.
+# It sets the version number everywhere, runs the tests, builds the installer and zip, checks that both start,
+# then publishes the release and updates the webpage. If any check fails, nothing is published.
+name: release
+run-name: ${{ inputs.publish && 'Publish' || 'Try' }} ARCH ${{ inputs.version }}
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New version number, like 13.3
+        required: true
+      notes:
+        description: What's new (put ; between points)
+        required: true
+      publish:
+        description: Publish it (untick for a practice run)
+        type: boolean
+        default: true
+concurrency: release
+permissions:
+  contents: write
+  pages: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  VER: ${{ inputs.version }}
+  NOTES: ${{ inputs.notes }}
+  PYTHONUTF8: "1"
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check and set the version number
+        run: |
+          if ($env:VER -notmatch '^\d+(\.\d+){1,2}$') { throw "Write the version like 13.3" }
+          $latest = gh release view --json tagName --jq .tagName
+          if ($LASTEXITCODE) { throw "couldn't look up the newest release" }
+          if ([version]$env:VER -le [version]$latest.TrimStart("v")) { throw "$env:VER has to be higher than the newest release, $latest" }
+          python tools/version.py $env:VER
+          if ($LASTEXITCODE) { throw "couldn't set the version" }
+          git diff --stat
+      - name: Run the tests
+        run: |
+          python -m pip install -q -r requirements.txt
+          python -m unittest discover -s tests
+      - name: Get Inno Setup if it's missing
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build
+        shell: cmd
+        run: BUILD_INSTALLER.bat < nul
+      - name: Install it and check that it starts
+        run: |
+          $setup = (Get-ChildItem dist\ARCH-Setup-*.exe).FullName
+          Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"
+          Start-Sleep 60
+          $app = "$env:LOCALAPPDATA\Programs\ARCH"
+          & "$app\python\python.exe" -c "import tkinter, psutil, keyboard, cryptography, webview, pystray, PIL; print('packages fine')"
+          if ($LASTEXITCODE) { throw "a package is missing" }
+          $run = Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object Path -like "$app*"
+          Get-Content "$env:APPDATA\ARCH\arch_errors.log" -ErrorAction SilentlyContinue
+          if (-not $run) { throw "ARCH isn't running after the install" }
+          if (Test-Path "$env:APPDATA\ARCH\arch_errors.log") { throw "ARCH logged an error" }
+          $run | Stop-Process -Force
+      - name: Check that the zip starts
+        run: |
+          Expand-Archive "dist\ARCH-$env:VER.zip" "$env:RUNNER_TEMP\try"
+          $d = "$env:RUNNER_TEMP\try\ARCH-$env:VER"; Set-Content "$d\portable.txt" ""
+          $p = Start-Process pythonw -ArgumentList "`"$d\arch.py`"" -PassThru; Start-Sleep 25
+          Get-Content "$d\arch_errors.log" -ErrorAction SilentlyContinue
+          if ($p.HasExited -or (Test-Path "$d\arch_errors.log")) { throw "the zip copy didn't start cleanly" }
+          $p | Stop-Process -Force
+      - name: Write the release notes
+        run: |
+          $points = $env:NOTES -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ } | ForEach-Object { "- $_" }
+          $about = (Get-Content tools\release_notes.md -Raw).Replace("{version}", $env:VER)
+          "## What's new`n`n$($points -join "`n")`n`n$about" | Set-Content "$env:RUNNER_TEMP\notes.md"
+          Copy-Item "dist\ARCH-$env:VER.zip" dist\ARCH_shareable.zip   # the name older links and the webpage use
+          Get-Content "$env:RUNNER_TEMP\notes.md" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+      - name: Keep the files from a practice run
+        if: ${{ !inputs.publish }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/*
+          retention-days: 7
+      - name: Publish
+        if: ${{ inputs.publish }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $tag = "v$env:VER"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add archlib/base.py README.txt docs/index.html
+          if (git diff --cached --name-only) { git commit -q -m "ARCH $env:VER" }
+          gh release create $tag --draft --title "ARCH $env:VER" --notes-file "$env:RUNNER_TEMP\notes.md" "dist\ARCH-Setup-$env:VER.exe" "dist\ARCH-$env:VER.zip" dist\ARCH_shareable.zip dist\SHA256SUMS.txt
+          try { git push -q origin "HEAD:$env:GITHUB_REF_NAME" }
+          catch { gh release delete $tag --yes; throw "ARCH's files changed on GitHub while this was running, so nothing was published. Run it again." }
+          gh release edit $tag --draft=false --latest --target (git rev-parse HEAD)
+      - name: Refresh the webpage
+        if: ${{ inputs.publish }}
+        run: gh api -X POST "repos/$env:GITHUB_REPOSITORY/pages/builds"

@@ -252,6 +252,7 @@ DEFAULT_CONFIG = {
     "update_repo": "CostcoMobilityScooter/arch",
     "update_branch": "main",
     "update_check": True,
+    "update_auto": True,
     "last_update_check": 0,
     "discord_client_id": "",
     "discord_enabled": False,

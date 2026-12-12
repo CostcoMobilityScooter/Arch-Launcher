@@ -97,7 +97,8 @@ class _SettingsMixin:
                 ("Tray icon", "toggle", tog("tray", True), lambda v: q(self.c_tray, on_off(v)) if "tray" in COMMANDS else None, None),
                 ("Discord status", "toggle", tog("discord_enabled", False), lambda v: q(self.c_discord, on_off(v)), None),
                 ("Phone remote at startup", "toggle", tog("remote_autostart", False), lambda v: q(self.c_remote, "auto " + on_off(v)), None),
-                ("Check for updates daily", "toggle", tog("update_check"), flip("update_check"), None),
+                ("Check for updates", "toggle", tog("update_check"), flip("update_check"), None),
+                ("Install updates when ARCH starts", "toggle", tog("update_auto"), flip("update_auto"), None),
             ]),
             ("About", []),
         ]

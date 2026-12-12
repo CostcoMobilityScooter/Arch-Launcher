@@ -478,6 +478,90 @@ class Friends(unittest.TestCase):
         self.assertEqual(len(A.friend_news(cur, [p("2", "20")], owned, told, 5000)[0]), 1)      # much later: news again
 
 
+class Updates(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.base, self.wait = os.path.join(self.dir, "app"), os.path.join(self.dir, "updates")
+        os.makedirs(os.path.join(self.base, "archlib"))
+        for n, text in (("arch.py", "old = 1"), ("archlib/base.py", "old = 2"), ("arch_config.json", "mine")):
+            with open(os.path.join(self.base, n), "w") as f:
+                f.write(text)
+        new = dict(BASE_DIR=self.base, UPDATE_DIR=self.wait, ERROR_LOG=os.path.join(self.dir, "err.log"),
+                   save_config=lambda cfg, path=None: None)
+        old = {k: getattr(A, k) for k in new}
+        self.addCleanup(lambda: [setattr(A, k, v) for k, v in old.items()])
+        for k, v in new.items():
+            setattr(A, k, v)
+
+    def zip(self, **files):
+        import io
+        import zipfile
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w") as z:
+            for n, text in {"arch.py": "new = 1", "archlib/base.py": "new = 2", "arch_config.json": "theirs", **files}.items():
+                z.writestr("ARCH-99.0/" + n, text)
+        return b.getvalue()
+
+    def read(self, n):
+        with open(os.path.join(self.base, n)) as f:
+            return f.read()
+
+    def app(self, data, sums=None, **cfg):
+        import hashlib
+        sums = sums or hashlib.sha256(data).hexdigest() + "  ARCH-99.0.zip"
+        app = types.SimpleNamespace(cfg=cfg, _http_get=lambda url, timeout=0: sums.encode() if url == "sums" else data)
+        app._verify = types.MethodType(A._UpdaterMixin._verify, app)
+        rel = {"kind": "release", "setup": None, "zip": {"url": "zip", "name": "ARCH-99.0.zip"}, "sums": {"url": "sums"}}
+        return lambda: A._UpdaterMixin._stage_update(app, "99.0", rel)
+
+    def test_downloads_then_installs_at_next_start(self):
+        self.assertTrue(self.app(self.zip())())
+        self.assertEqual(self.read("arch.py"), "old = 1")                  # nothing changes while ARCH runs
+        cfg = {}
+        self.assertEqual(A.install_staged_update(cfg), "restart")
+        self.assertEqual([self.read(n) for n in ("arch.py", "archlib/base.py", "arch_config.json")], ["new = 1", "new = 2", "mine"])
+        stamp = os.listdir(os.path.join(self.base, "update_backups"))[0]
+        self.assertEqual(self.read(f"update_backups/{stamp}/archlib/base.py"), "old = 2")
+        self.assertIsNone(A.install_staged_update(cfg))                    # and only once
+        self.assertFalse(self.app(self.zip(), update_tried="99.0")())
+
+    def test_says_no(self):
+        self.assertFalse(self.app(self.zip(), update_auto=False)())
+        self.assertFalse(self.app(self.zip(), sums="0" * 64 + "  other.zip")())     # no fingerprint to check against
+        with self.assertRaises(RuntimeError):
+            self.app(self.zip(), sums="0" * 64 + "  ARCH-99.0.zip")()
+        self.assertIsNone(A.staged_update())
+
+    def test_bad_updates_leave_arch_alone(self):
+        for files in ({"archlib/base.py": "not python ("}, {"../outside.txt": "x"}):
+            self.assertTrue(self.app(self.zip(**files))())
+            self.assertIsNone(A.install_staged_update({}))
+            self.assertEqual(self.read("archlib/base.py"), "old = 2")
+        self.assertTrue(self.app(self.zip())())
+        with open(os.path.join(self.wait, "ARCH-99.0.zip"), "ab") as f:
+            f.write(b"changed")
+        self.assertIsNone(A.install_staged_update({}))
+        self.assertEqual(self.read("arch.py"), "old = 1")
+
+    def test_failed_swap_puts_files_back(self):
+        real, calls = os.replace, []
+
+        def replace(a, b):
+            calls.append(b)
+            if len(calls) == 2:
+                raise PermissionError("in use")
+            real(a, b)
+        A.os.replace = replace
+        try:
+            with self.assertRaises(PermissionError):
+                A.swap_in_zip(self.zip(), self.base)
+        finally:
+            A.os.replace = real
+        self.assertEqual([self.read("arch.py"), self.read("archlib/base.py")], ["old = 1", "old = 2"])
+        self.assertEqual(os.listdir(os.path.join(self.base, "archlib")), ["base.py"])
+
+
 class Sound(unittest.TestCase):
     def test_takes(self):
         a, b = A.Take(0.16, "key0"), A.Take(0.16, "key1")
