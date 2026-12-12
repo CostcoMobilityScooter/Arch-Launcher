@@ -28,7 +28,7 @@ class WindowsParts(unittest.TestCase):
         A.CONFIG_PATH = os.path.join(cls.tmp, "arch_config.json")
         A.ERROR_LOG = os.path.join(cls.tmp, "arch_errors.log")
         cfg, warn = A.load_config(A.CONFIG_PATH)
-        cfg.update(boot_screen=False, hum=False, ui_sounds=False, tray=False, hotkey="", update_check=False)
+        cfg.update(boot_screen=False, hum=False, ui_sounds=False, tray=False, hotkey="", update_check=False, start_screen="console")
         cls.app = A.Arch(cfg, warn, None)
         cls.pump(2.0)
 

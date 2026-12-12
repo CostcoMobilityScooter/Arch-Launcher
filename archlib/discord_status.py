@@ -362,8 +362,8 @@ class _DiscordMixin:
             self.kv("volume", self.cfg.get("sound_volume", 70))
             self.kv("intro", "on" if self.cfg.get("boot_sound", True) else "off")
 
-    @command("boot", "replay the intro, or change it", "boot [long|short|on|off] | boot sound on|off",
-             group="Look & feel", complete=lambda a, h: ["long", "short", "on", "off", "sound"])
+    @command("boot", "replay the intro, or change it", "boot [long|short|on|off] | boot sound on|off | boot home|console",
+             group="Look & feel", complete=lambda a, h: ["long", "short", "on", "off", "sound", "home", "console"])
     def c_boot(self, arg):
         parts = arg.lower().split()
         if not parts:
@@ -373,6 +373,10 @@ class _DiscordMixin:
             self.cfg["boot_screen"] = True
             self.save()
             self.line(f"Intro set to {parts[0]} ({'about 18' if parts[0] == 'long' else 'about 6'} seconds). Watch it: boot", "good")
+        elif parts[0] in ("home", "console"):
+            self.cfg["start_screen"] = parts[0]
+            self.save()
+            self.line("ARCH opens on the home screen." if parts[0] == "home" else "ARCH opens on the console.", "good")
         elif parts[0] in ("on", "off"):
             self.cfg["boot_screen"] = parts[0] == "on"
             self.save()

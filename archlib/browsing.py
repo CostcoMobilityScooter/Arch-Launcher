@@ -176,7 +176,7 @@ class _BrowsingMixin:
 
     # ── the browser window ──
 
-    def open_browser(self, target=None):
+    def open_browser(self, target=None, count=True):
         backend = self.player_backend()
         url = to_address(target, self.SEARCH_ENGINES.get(self.cfg.get("search_engine", "google"), self.SEARCH_ENGINES["google"])) \
             if target else None
@@ -192,9 +192,9 @@ class _BrowsingMixin:
             if url:
                 self.browser_go(url)
             return
-        self._spawn_browser(url or self._hub_url("/home"), backend)
+        self._spawn_browser(url or self._hub_url("/home"), backend, count)
 
-    def _spawn_browser(self, url, backend):
+    def _spawn_browser(self, url, backend, count=True):
         token = secrets.token_hex(4)
         title = f"ARCH browser {token}"
         storage = os.path.join(DATA_DIR, "browser_data")
@@ -218,7 +218,7 @@ class _BrowsingMixin:
         self.browser = {"proc": proc, "title": title, "hwnd": None, "url": url, "page_title": "", "backend": backend,
                         "visible": True, "full": layout == "full", "layout": layout,
                         "prev_layout": layout if layout != "full" else "fit",
-                        "tabs": [tab], "active": "1", "next": 2}
+                        "tabs": [tab], "active": "1", "next": 2, "auto": not count}
         if backend == "webview":
             def reader(p=proc):
                 for line in p.stdout:
@@ -228,7 +228,8 @@ class _BrowsingMixin:
                         pass
             threading.Thread(target=reader, daemon=True).start()
         self._find_browser_window(tid="1")
-        self.bump("browsing")
+        if count:                                         # opening by itself at startup isn't you browsing
+            self.bump("browsing")
 
     def _br_tab(self, tid=None):
         br = self.browser
@@ -259,8 +260,12 @@ class _BrowsingMixin:
         except Exception:
             hwnd = None
         if not hwnd:
-            if tries < 80:
+            if tries < (300 if br["auto"] else 80):       # at sign-in the PC is busy, so give the home screen longer
                 self.root.after(150, self._find_browser_window, tries + 1, tid)
+            elif tid == "1" and br["auto"]:                # nobody asked for it, so just show the console
+                self.close_browser()
+                if self.overlay and self.overlay.get("kind") == "browser":
+                    self.close_overlay()
             elif tid == "1":
                 self.line("The browser window didn't appear; opening in your usual browser instead.", "err")
                 url = tab["url"]

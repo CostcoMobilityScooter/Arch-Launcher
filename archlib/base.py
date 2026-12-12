@@ -202,6 +202,7 @@ DEFAULT_CONFIG = {
     "boot_screen": True,
     "boot_sound": True,
     "boot_style": "long",
+    "start_screen": "home",
     "ui_sounds": True,
     "key_sounds": True,
     "sound_volume": 70,

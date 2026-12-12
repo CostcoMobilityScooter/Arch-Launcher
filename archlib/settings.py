@@ -67,6 +67,7 @@ class _SettingsMixin:
             ("Startup", [
                 ("Intro", "toggle", tog("boot_screen"), lambda v: q(self.c_boot, on_off(v)), None),
                 ("Intro length", "choice", lambda: cfg.get("boot_style", "long"), lambda v: q(self.c_boot, v), lambda: ["long", "short"]),
+                ("Open on", "choice", lambda: cfg.get("start_screen", "home"), lambda v: q(self.c_boot, v), lambda: ["home", "console"]),
                 ("Start with Windows", "toggle", tog("autostart", False), lambda v: q(self.c_autostart, on_off(v)), None),
                 ("Screensaver", "choice", lambda: str(cfg.get("inactivity_screensaver", 300) or "off"),
                  lambda v: q(self.c_screensaver, v), lambda: ["off", "60", "120", "300", "600", "1800"]),

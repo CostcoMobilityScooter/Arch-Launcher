@@ -228,6 +228,7 @@ class _DoctorMixin:
         self.cfg["seen_version"] = VERSION
 
     WHATS_NEW = [
+        "ARCH opens on the home screen now · boot console starts it on the command line instead",
         "ARCH updates itself: new versions download quietly and install the next time ARCH starts · update auto off stops it",
         "a new old logo: a beige 80s computer",
         "ARCH is quiet now: a keyboard click when you type, an old computer chime at startup, a low error sound, and nothing else",

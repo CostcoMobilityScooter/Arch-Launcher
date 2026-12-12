@@ -968,7 +968,20 @@ class _CoreMixin:
                 self.root.after(300, self._restore_app_windows)
                 if self._fresh_install and not self.cfg.get("tour_done") and not self.locked:
                     self.root.after(900, self.open_tour)
+                else:
+                    self.root.after(400, self._open_start_screen)
         reveal()
+
+    def _open_start_screen(self):
+        """The home screen, unless you chose the console or have already started doing something."""
+        if (self.cfg.get("start_screen", "home") != "home" or SAFE_MODE or self.locked or self._quitting or self.overlay
+                or self.prompt_mode or self.player or self.entry.get() or self.root.state() == "withdrawn"
+                or not self.player_backend()):
+            return
+        try:
+            self.open_browser(count=False)
+        except Exception:                                 # the console is right there, so never stop on this
+            self._log_error()
 
     def _boot_text(self):
         self.w("\n")
