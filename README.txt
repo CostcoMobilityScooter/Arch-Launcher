@@ -1,4 +1,4 @@
-ARCH 13.3.3
+ARCH 13.3.4
 =========
 
 INSTALLING
