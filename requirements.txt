@@ -1,2 +1,4 @@
-psutil>=5.9.0
-keyboard>=0.13.5
+psutil>=5.9        # system stats, ps/kill, dashboard, monitor
+keyboard>=0.13     # global show/hide hotkey, strict lock (optional)
+cryptography>=42   # encrypted vault (optional)
+tzdata             # time zones for the world clock

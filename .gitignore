@@ -1,0 +1,12 @@
+*.spec
+.arch_running
+__pycache__/
+arch.py.bak
+arch_config.json
+arch_config.json.*
+arch_errors.log*
+backups/
+browser_data/
+build/
+dist/
+update_backups/

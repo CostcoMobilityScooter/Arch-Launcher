@@ -1,0 +1,63 @@
+PUTTING ARCH ON GITHUB (no programming tools needed)
+=====================================================
+
+GitHub gives ARCH three things: a page to share it from, automatic updates for
+everyone who installs it, and automatic tests on a real Windows PC. It's free.
+
+1. MAKE AN ACCOUNT
+   Go to github.com and sign up. Your username will appear in links
+   (ARCH expects CostcoMobilityScooter; if yours is different, see step 5).
+
+2. MAKE THE REPOSITORY (the project's home)
+   Click + (top right) → New repository.
+   Name: arch   ·   Public   ·   leave "Add a README" unticked   ·   Create repository.
+
+3. UPLOAD ARCH
+   On the new page, click "uploading an existing file".
+   Open the ARCH folder on your PC, select everything inside it, and drag it into
+   the browser. (Hidden folders like .github may need to be dragged separately:
+   in File Explorer turn on View → Show → Hidden items.)
+   Don't upload: arch_config.json, build, dist, browser_data, update_backups.
+   Click "Commit changes".
+   The automatic Windows tests now run: open the Actions tab to watch them.
+   A green check means everything works on real Windows.
+
+4. PUBLISH A RELEASE (what updates and downloads come from)
+   On your PC, double-click BUILD_INSTALLER.bat. It makes, in the dist folder:
+       ARCH-Setup-<version>.exe     ARCH-<version>.zip     SHA256SUMS.txt
+   On GitHub: Releases (right side) → Draft a new release.
+   Tag: v<version> (for example v10.1)   ·   Title: ARCH <version>
+   Description: what changed (whatsnew in ARCH lists it).
+   Drag the three files from dist into the box at the bottom → Publish release.
+
+   From now on, everyone's ARCH finds new releases by itself (update check, or
+   it tells them once a day). Installed copies update with the new installer;
+   folder copies update from the zip. The SHA256SUMS file lets ARCH check the
+   downloads weren't damaged or swapped.
+
+5. IF YOUR GITHUB NAME ISN'T CostcoMobilityScooter
+   In ARCH type:  update repo <your-name>/arch
+   and change the two lines with CostcoMobilityScooter in installer\ARCH.iss
+   (AppPublisher and AppPublisherURL) before building.
+
+6. NEXT VERSIONS
+   Upload the changed files (or everything again) → run BUILD_INSTALLER.bat →
+   draft a new release with the next number. That's it.
+
+
+ABOUT "WINDOWS PROTECTED YOUR PC"
+---------------------------------
+Windows warns about programs from publishers it doesn't know yet. People can
+click More info → Run anyway. To make the warning go away, the installer has to
+be signed with a code-signing certificate:
+
+  - Certificates are sold by companies like Certum, Sectigo and DigiCert; prices
+    vary (often about $100–$400 a year). Some programs offer free signing for
+    open-source projects (for example SignPath Foundation); check their current terms.
+  - With a certificate (.pfx file), set two environment variables before running
+    BUILD_INSTALLER.bat and it signs the installer for you:
+        set ARCH_SIGN_CERT=C:\path\to\your-cert.pfx
+        set ARCH_SIGN_PASS=your-certificate-password
+    (signtool comes with the Windows SDK.)
+  - Even signed, a brand-new publisher can see warnings until enough people have
+    downloaded it; they fade over time.
