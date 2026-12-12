@@ -1,0 +1,50 @@
+# Builds ARCH's installer and zip on a clean Windows PC and tries both. Start it from the Actions tab (Run workflow).
+name: build
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Get Inno Setup if it's missing
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build
+        shell: cmd
+        run: BUILD_INSTALLER.bat < nul
+      - name: Install it and check that it starts
+        run: |
+          $setup = (Get-ChildItem dist\ARCH-Setup-*.exe).FullName
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
+          Start-Sleep 60
+          $app = "$env:LOCALAPPDATA\Programs\ARCH"
+          & "$app\python\python.exe" -c "import tkinter, psutil, keyboard, cryptography, webview, pystray, PIL; print('packages fine')"
+          if ($LASTEXITCODE) { throw "a package is missing" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size); $bmp.Save("$pwd\dist\installed.png")
+          $run = Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object Path -like "$app*"
+          Get-ChildItem "$env:APPDATA\ARCH" | Select-Object Name, Length
+          Get-Content "$env:APPDATA\ARCH\arch_errors.log" -ErrorAction SilentlyContinue
+          if (-not $run) { throw "ARCH isn't running after the install" }
+          if (Test-Path "$env:APPDATA\ARCH\arch_errors.log") { throw "ARCH logged an error" }
+          $run | Stop-Process -Force
+      - name: Check that the zip starts
+        run: |
+          python -m pip install -q -r requirements.txt
+          Expand-Archive (Get-ChildItem dist\ARCH-*.zip).FullName try
+          $d = (Get-ChildItem try -Directory).FullName; Set-Content "$d\portable.txt" ""
+          $p = Start-Process pythonw -ArgumentList "`"$d\arch.py`"" -PassThru; Start-Sleep 25
+          Get-Content "$d\arch_errors.log" -ErrorAction SilentlyContinue
+          if ($p.HasExited -or (Test-Path "$d\arch_errors.log")) { throw "the zip copy didn't start cleanly" }
+          $p | Stop-Process -Force
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release
+          path: dist/*

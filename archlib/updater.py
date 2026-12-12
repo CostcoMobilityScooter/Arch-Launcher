@@ -46,9 +46,9 @@ class _UpdaterMixin:
                 if e.code == 404:
                     raise RuntimeError("no GitHub release found. Publish one with ARCH.exe attached.") from None
                 raise
-            exe = next((a["browser_download_url"] for a in rel.get("assets", []) if a["name"].lower().endswith(".exe")), None)
+            exe = next((a["browser_download_url"] for a in rel.get("assets", []) if a["name"].lower() == "arch.exe"), None)
             if not exe:
-                raise RuntimeError("the latest release has no .exe attached")
+                raise RuntimeError("new versions come as an installer now. Get it from github.com/" + repo + "/releases")
             return rel.get("tag_name", "0"), exe
         branch = self.cfg.get("update_branch", "main")
         raw = f"https://raw.githubusercontent.com/{repo}/{branch}/"
