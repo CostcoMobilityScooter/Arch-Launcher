@@ -1,696 +1,284 @@
-cat > /mnt/user-data/outputs/index.html << 'HTMLEOF'
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARCH v5.0 — Advanced Responsive Command Hub</title>
-<meta name="description" content="A fullscreen terminal-style app launcher, system monitor, and AI assistant for Windows. Free and open source.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARCH: run your whole PC from one prompt</title>
+<meta name="description" content="ARCH is a free launcher and terminal for Windows. Every game from every store, free game alerts, music, a password vault and themes, all from the keyboard.">
+<meta property="og:title" content="ARCH for Windows">
+<meta property="og:description" content="A free launcher and terminal that looks and sounds like an old computer.">
+<meta property="og:image" content="https://costcomobilityscooter.github.io/arch/screenshots/apps.png">
+<link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Pixelify+Sans:wght@500;600&family=VT323&display=swap">
 <style>
 :root {
-  --bg:       #05080a;
-  --bg1:      #080d10;
-  --bg2:      #0c1318;
-  --bg3:      #101a20;
-  --fg:       #e2f0f7;
-  --fg-dim:   #3a5a6e;
-  --fg-mid:   #7aafc4;
-  --green:    #00e5a0;
-  --green-d:  #003d2a;
-  --amber:    #f5a623;
-  --blue:     #29b6f6;
-  --red:      #ff4757;
-  --mono:     'JetBrains Mono', monospace;
-  --display:  'Bebas Neue', sans-serif;
-  --body:     'DM Sans', sans-serif;
-  --bar-h:    52px;
-  --radius:   2px;
+  --box: #26399a;        /* the software box */
+  --box-deep: #1b2a78;
+  --plastic: #cec4a8;    /* these five are the logo's own colours */
+  --light: #ece5d0;
+  --shade: #968c72;
+  --ink: #3a342a;
+  --power: #b23e2b;
+  --px: 6px;             /* one "pixel" of the drawn computer */
+  --pixel: "Pixelify Sans", "Courier New", monospace;
+  --screen: "VT323", Consolas, monospace;
 }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--box); color: var(--light); font: 400 1.0625rem/1.6 "IBM Plex Sans", "Segoe UI", sans-serif; }
+a { color: inherit; text-underline-offset: 3px; }
+h1, h2 { font-family: var(--pixel); font-weight: 600; line-height: 1.05; text-wrap: balance; }
+h2 { font-size: clamp(2rem, 4.5vw, 3.1rem); }
+:focus-visible { outline: 3px solid #ffd45e; outline-offset: 3px; }
+.wrap { width: min(1180px, 100% - 2.5rem); margin-inline: auto; }
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; font-size: 16px; }
+.top { display: flex; align-items: center; gap: 1.75rem; padding-block: 1.25rem; }
+.top .name { display: flex; align-items: center; gap: .6rem; margin-right: auto; font: 600 1.6rem var(--pixel); text-decoration: none; }
+.top img { width: 40px; height: 40px; image-rendering: pixelated; }
 
-body {
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--body);
-  overflow-x: hidden;
-  cursor: default;
-}
+/* ── hero ── */
+.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; padding-block: 2.5rem 5.5rem; }
+.hero h1 { font-size: clamp(2.7rem, 5.6vw, 4.5rem); }
+.hero p { margin-top: 1.4rem; max-width: 34em; }
+.button { display: inline-block; margin-top: 1.9rem; padding: .85rem 1.5rem; background: var(--power); color: #fff; font-weight: 600; text-decoration: none; box-shadow: inset -4px -4px 0 #7d2819, inset 4px 4px 0 #d4654f; }
+.button:hover { background: #c14733; }
+.button:active { box-shadow: inset 4px 4px 0 #7d2819; }
+.hero .small { margin-top: 1rem; font-size: .95rem; color: #cdd3f2; }
 
-/* ── SCANLINES ── */
-body::before {
-  content: '';
-  position: fixed; inset: 0;
-  background: repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.06) 3px,rgba(0,0,0,0.06) 4px);
-  pointer-events: none; z-index: 9000;
-}
+/* ── the computer ── */
+.notch { clip-path: polygon(0 var(--px), var(--px) var(--px), var(--px) 0, calc(100% - var(--px)) 0, calc(100% - var(--px)) var(--px), 100% var(--px), 100% calc(100% - var(--px)), calc(100% - var(--px)) calc(100% - var(--px)), calc(100% - var(--px)) 100%, var(--px) 100%, var(--px) calc(100% - var(--px)), 0 calc(100% - var(--px))); }
+.case { background: var(--ink); padding: var(--px); }
+.case > div { background: var(--plastic); padding: calc(var(--px) * 4) calc(var(--px) * 4) calc(var(--px) * 3); box-shadow: inset var(--px) var(--px) 0 var(--light), inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--shade); }
+.bezel { border: var(--px) solid; border-color: var(--shade) var(--light) var(--light) var(--shade); }
+.crt { --bg: #0d0d0d; --fg: #00ff88; --dim: #3bb57e; --err: #ff6b6b; --info: #44aaff;
+  position: relative; height: clamp(300px, 34vw, 400px); display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 1.35rem/1.2 var(--screen); cursor: text; }
+.crt::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / .24) 2px 4px); }
+#out { flex: 1; overflow-y: auto; padding: .9rem 1rem 0; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
+#out .dim { color: var(--dim); } #out .err { color: var(--err); } #out .info { color: var(--info); }
+#out button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+#out button:focus-visible { outline: 2px solid var(--fg); }
+.crt form { display: flex; gap: .6ch; padding: .4rem 1rem .9rem; }
+.crt label { color: var(--dim); }
+.crt input { flex: 1; min-width: 0; border: 0; padding: 0; background: none; color: inherit; font: inherit; caret-color: var(--fg); caret-shape: block; outline: none; }
+.front { display: flex; align-items: center; justify-content: space-between; padding-top: calc(var(--px) * 3); }
+.front i { width: calc(var(--px) * 5); height: calc(var(--px) * 2); background: var(--power); }
+.front b { width: calc(var(--px) * 18); height: calc(var(--px) * 2); background: var(--shade); border: solid var(--ink); border-width: 0 calc(var(--px) * 2); }
+.neck { width: 62%; height: calc(var(--px) * 3); margin-inline: auto; background: var(--shade); border: solid var(--ink); border-width: 0 var(--px); }
+.foot { width: 86%; margin-inline: auto; background: var(--ink); padding: var(--px); }
+.foot div { height: calc(var(--px) * 3); background: linear-gradient(var(--light) 50%, var(--shade) 50%); }
+.keys { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: 1.5rem; }
+.keys button { padding: .3rem .85rem .4rem; border: 0; background: var(--plastic); color: var(--ink); font: 1.3rem var(--screen); cursor: pointer; box-shadow: inset 3px 3px 0 var(--light), inset -3px -4px 0 var(--shade); }
+.keys button:active { box-shadow: inset 3px 3px 0 var(--shade); }
 
-/* ── CUSTOM CURSOR ── */
-body { cursor: none; }
-#cursor {
-  position: fixed; width: 6px; height: 6px;
-  background: var(--green); border-radius: 50%;
-  pointer-events: none; z-index: 9999;
-  transform: translate(-50%,-50%);
-  transition: transform 0.1s, width 0.2s, height 0.2s;
-  box-shadow: 0 0 10px var(--green);
-}
-#cursor-ring {
-  position: fixed; width: 28px; height: 28px;
-  border: 1px solid rgba(0,229,160,0.4); border-radius: 50%;
-  pointer-events: none; z-index: 9998;
-  transform: translate(-50%,-50%);
-  transition: transform 0.15s ease, width 0.3s, height 0.3s, opacity 0.3s;
-}
-body:has(a:hover) #cursor, body:has(button:hover) #cursor { width: 12px; height: 12px; }
+/* ── what you can do ── */
+.paper { background: var(--plastic); color: var(--ink); padding-block: clamp(3.5rem, 8vw, 6rem); }
+.paper h2 + p { margin-top: 1rem; max-width: 42em; }
+.views { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 9fr); gap: 2.5rem; margin-top: 2.5rem; align-items: start; }
+.tabs { display: grid; }
+.tabs button { padding: .85rem 1rem; border: 0; border-left: 6px solid transparent; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tabs button strong { display: block; font-size: 1.1rem; }
+.tabs button span { display: block; font-size: .97rem; line-height: 1.45; }
+.tabs button:hover { background: #c3b898; }
+.tabs button[aria-selected="true"] { background: var(--light); border-color: var(--power); }
+.shot { background: var(--ink); padding: 10px; }
+.shot img { display: block; width: 100%; height: auto; }
 
-/* ── NAV ── */
-nav {
-  position: fixed; top: 0; left: 0; right: 0;
-  height: var(--bar-h);
-  background: rgba(5,8,10,0.88);
-  border-bottom: 1px solid rgba(0,229,160,0.1);
-  backdrop-filter: blur(12px);
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 48px; z-index: 100;
-}
-.nav-logo {
-  font-family: var(--display);
-  font-size: 1.6rem; letter-spacing: 0.15em;
-  color: var(--green); text-decoration: none;
-}
-.nav-logo span { color: var(--fg-dim); font-size: 0.9rem; letter-spacing: 0.1em; margin-left: 8px; }
-.nav-links { display: flex; gap: 32px; }
-.nav-links a {
-  font-family: var(--mono); font-size: 0.72rem;
-  color: var(--fg-dim); text-decoration: none;
-  letter-spacing: 0.1em; transition: color 0.2s;
-}
-.nav-links a:hover { color: var(--green); }
-.nav-dl {
-  font-family: var(--mono); font-size: 0.72rem;
-  color: var(--bg); background: var(--green);
-  padding: 8px 20px; text-decoration: none;
-  letter-spacing: 0.1em; transition: background 0.2s;
-}
-.nav-dl:hover { background: #00c488; }
+.does { background: var(--light); color: var(--ink); padding-block: clamp(3.5rem, 8vw, 6rem); }
+.does dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 3.5rem; margin-top: 2rem; }
+.does dl div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1rem; padding-block: .95rem; border-top: 3px solid var(--plastic); }
+.does dt { font: 1.55rem/1.1 var(--screen); color: var(--box); }
 
-/* ── HERO ── */
-.hero {
-  min-height: 100vh;
-  display: grid; place-items: center;
-  padding: 100px 48px 80px;
-  position: relative; overflow: hidden;
-}
+/* ── install ── */
+.get { padding-block: clamp(3.5rem, 8vw, 6rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem clamp(2rem, 6vw, 5rem); }
+.get ol { margin-top: 1.5rem; padding-left: 1.4rem; max-width: 34em; }
+.get li { padding-left: .4rem; margin-top: .7rem; }
+.get li::marker { font-family: var(--pixel); color: #ffd45e; }
+.note { background: var(--box-deep); padding: 1.6rem 1.75rem; align-self: start; }
+.note h3 { font-size: 1.15rem; } .note h3:not(:first-child) { margin-top: 1.4rem; }
+.note p { margin-top: .35rem; }
+code { font: 1.25em/1 var(--screen); }
 
-/* Grid background */
-.hero::before {
-  content: '';
-  position: absolute; inset: 0;
-  background-image:
-    linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
-  background-size: 60px 60px;
-}
+footer { background: var(--box-deep); padding-block: 1.75rem; font-size: .97rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
+footer span { margin-right: auto; }
 
-/* Glow orbs */
-.hero::after {
-  content: '';
-  position: absolute;
-  width: 800px; height: 800px;
-  background: radial-gradient(circle, rgba(0,229,160,0.04) 0%, transparent 65%);
-  top: 50%; left: 50%; transform: translate(-50%,-50%);
-  pointer-events: none;
+@media (max-width: 900px) {
+  :root { --px: 5px; }
+  .hero, .views, .get { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding-block: 1.5rem 3.5rem; }
+  .does dl { grid-template-columns: minmax(0, 1fr); }
+  .views { gap: 1.25rem; } .shot { order: -1; }
+  .crt { height: 330px; }
+  .top { gap: 1.1rem; }
 }
-
-.hero-inner {
-  position: relative; z-index: 1;
-  max-width: 900px; width: 100%; text-align: center;
+@media (max-width: 480px) {
+  :root { --px: 4px; }
+  .does dl div { grid-template-columns: 7.5rem minmax(0, 1fr); }
+  .top a.hide { display: none; }
 }
-
-.hero-eyebrow {
-  font-family: var(--mono); font-size: 0.72rem;
-  color: var(--green); letter-spacing: 0.4em;
-  margin-bottom: 24px; opacity: 0;
-  animation: rise 0.6s ease forwards 0.2s;
-}
-
-.hero-title {
-  font-family: var(--display);
-  font-size: clamp(5rem, 14vw, 11rem);
-  line-height: 0.9; letter-spacing: 0.05em;
-  color: var(--fg); margin-bottom: 4px;
-  opacity: 0; animation: rise 0.7s ease forwards 0.4s;
-}
-.hero-title .accent { color: var(--green); }
-
-.hero-sub-title {
-  font-family: var(--mono); font-size: clamp(0.7rem, 1.5vw, 0.9rem);
-  color: var(--fg-mid); letter-spacing: 0.3em;
-  margin-bottom: 32px; opacity: 0;
-  animation: rise 0.6s ease forwards 0.6s;
-}
-
-.hero-desc {
-  font-size: 1.05rem; color: var(--fg-dim);
-  max-width: 520px; margin: 0 auto 52px;
-  line-height: 1.8; opacity: 0;
-  animation: rise 0.6s ease forwards 0.8s;
-}
-.hero-desc strong { color: var(--fg-mid); font-weight: 400; }
-
-.hero-btns {
-  display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
-  opacity: 0; animation: rise 0.6s ease forwards 1s;
-}
-.btn {
-  font-family: var(--mono); font-size: 0.78rem;
-  letter-spacing: 0.12em; text-decoration: none;
-  padding: 14px 32px; border: 1px solid; transition: all 0.2s;
-  display: inline-flex; align-items: center; gap: 8px;
-}
-.btn-primary { background: var(--green); border-color: var(--green); color: var(--bg); }
-.btn-primary:hover { background: #00c488; border-color: #00c488; box-shadow: 0 0 30px rgba(0,229,160,0.3); }
-.btn-ghost { background: transparent; border-color: var(--fg-dim); color: var(--fg-dim); }
-.btn-ghost:hover { border-color: var(--fg); color: var(--fg); }
-
-/* terminal window */
-.terminal-wrap {
-  margin-top: 80px; max-width: 780px; width: 100%;
-  margin-left: auto; margin-right: auto;
-  opacity: 0; animation: rise 0.8s ease forwards 1.2s;
-}
-.terminal {
-  background: var(--bg1);
-  border: 1px solid rgba(0,229,160,0.15);
-  box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,229,160,0.05);
-}
-.t-titlebar {
-  background: var(--bg2); padding: 12px 16px;
-  display: flex; align-items: center; gap: 8px;
-  border-bottom: 1px solid rgba(0,229,160,0.08);
-}
-.t-dot { width: 10px; height: 10px; border-radius: 50%; }
-.t-dot:nth-child(1){background:#ff5f57;} .t-dot:nth-child(2){background:#febc2e;} .t-dot:nth-child(3){background:#28c840;}
-.t-bar-title { margin-left: auto; font-family: var(--mono); font-size: 0.68rem; color: var(--fg-dim); letter-spacing: 0.2em; }
-.t-body { padding: 20px 24px; font-family: var(--mono); font-size: 0.78rem; line-height: 2; min-height: 240px; text-align: left; }
-.t-dim    { color: var(--fg-dim); }
-.t-green  { color: var(--green); }
-.t-blue   { color: var(--blue); }
-.t-amber  { color: var(--amber); }
-.t-prompt { color: var(--fg-mid); }
-.t-cursor { display: inline-block; width: 8px; height: 1em; background: var(--green); vertical-align: text-bottom; animation: blink 1s step-end infinite; }
-@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
-
-/* ── STATS BAR ── */
-.stats-bar {
-  background: var(--bg2);
-  border-top: 1px solid rgba(0,229,160,0.08);
-  border-bottom: 1px solid rgba(0,229,160,0.08);
-  padding: 24px 48px;
-  display: flex; justify-content: center; gap: 80px; flex-wrap: wrap;
-}
-.stat { text-align: center; }
-.stat-num { font-family: var(--display); font-size: 3rem; color: var(--green); line-height: 1; }
-.stat-label { font-family: var(--mono); font-size: 0.65rem; color: var(--fg-dim); letter-spacing: 0.2em; margin-top: 4px; }
-
-/* ── SECTIONS ── */
-.section { padding: 120px 48px; max-width: 1200px; margin: 0 auto; }
-.section-eyebrow { font-family: var(--mono); font-size: 0.68rem; color: var(--green); letter-spacing: 0.4em; margin-bottom: 16px; }
-.section-title {
-  font-family: var(--display); font-size: clamp(3rem, 6vw, 5.5rem);
-  line-height: 0.95; color: var(--fg); margin-bottom: 64px;
-}
-.section-title span { color: var(--fg-dim); }
-
-/* ── FEATURES ── */
-.features-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 1px; background: rgba(0,229,160,0.08);
-  border: 1px solid rgba(0,229,160,0.08);
-}
-.feature {
-  background: var(--bg); padding: 36px 32px;
-  transition: background 0.25s;
-  position: relative; overflow: hidden;
-}
-.feature::before {
-  content: '';
-  position: absolute; top: 0; left: 0; right: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--green), transparent);
-  opacity: 0; transition: opacity 0.3s;
-}
-.feature:hover { background: var(--bg1); }
-.feature:hover::before { opacity: 1; }
-.feat-icon { font-size: 1.5rem; margin-bottom: 20px; }
-.feat-name { font-family: var(--display); font-size: 1.6rem; letter-spacing: 0.05em; color: var(--fg); margin-bottom: 10px; }
-.feat-desc { font-size: 0.88rem; color: var(--fg-dim); line-height: 1.8; }
-
-/* ── BG SHOWCASE ── */
-.bg-section {
-  padding: 120px 48px;
-  background: var(--bg1);
-  border-top: 1px solid rgba(0,229,160,0.08);
-  border-bottom: 1px solid rgba(0,229,160,0.08);
-}
-.bg-inner { max-width: 1200px; margin: 0 auto; }
-.bg-grid {
-  display: grid; grid-template-columns: repeat(4,1fr); gap: 2px;
-  margin-top: 64px;
-}
-.bg-card {
-  aspect-ratio: 16/9; position: relative; overflow: hidden;
-  background: var(--bg); cursor: pointer;
-  border: 1px solid rgba(0,229,160,0.08);
-  transition: border-color 0.3s;
-}
-.bg-card:hover { border-color: rgba(0,229,160,0.4); }
-.bg-card canvas { width: 100%; height: 100%; display: block; }
-.bg-label {
-  position: absolute; bottom: 10px; left: 12px;
-  font-family: var(--mono); font-size: 0.65rem;
-  color: var(--green); letter-spacing: 0.2em;
-}
-.bg-cmd {
-  position: absolute; bottom: 10px; right: 12px;
-  font-family: var(--mono); font-size: 0.6rem;
-  color: var(--fg-dim);
-}
-
-/* ── COMMANDS ── */
-.cmds-section {
-  padding: 120px 48px;
-}
-.cmds-inner { max-width: 1200px; margin: 0 auto; }
-.cmds-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr));
-  gap: 2px; margin-top: 64px;
-}
-.cmd-row {
-  padding: 14px 18px; background: var(--bg1);
-  border-left: 2px solid transparent;
-  transition: border-color 0.2s, background 0.2s;
-}
-.cmd-row:hover { border-color: var(--green); background: var(--bg2); }
-.cmd-name { font-family: var(--mono); font-size: 0.8rem; color: var(--green); margin-bottom: 3px; }
-.cmd-desc { font-family: var(--mono); font-size: 0.68rem; color: var(--fg-dim); }
-
-/* ── CHANGELOG ── */
-.changelog-section { padding: 120px 48px; background: var(--bg1); border-top: 1px solid rgba(0,229,160,0.08); }
-.changelog-inner { max-width: 800px; margin: 0 auto; }
-.version-block { margin-bottom: 60px; }
-.version-tag {
-  font-family: var(--mono); font-size: 0.72rem;
-  color: var(--bg); background: var(--green);
-  padding: 4px 12px; display: inline-block;
-  margin-bottom: 8px; letter-spacing: 0.1em;
-}
-.version-tag.old { background: var(--fg-dim); }
-.version-date { font-family: var(--mono); font-size: 0.68rem; color: var(--fg-dim); margin-bottom: 20px; }
-.version-title { font-family: var(--display); font-size: 2.5rem; color: var(--fg); margin-bottom: 20px; letter-spacing: 0.05em; }
-.version-changes { list-style: none; }
-.version-changes li {
-  font-family: var(--mono); font-size: 0.78rem; color: var(--fg-dim);
-  padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
-  display: flex; gap: 12px;
-}
-.version-changes li::before { content: '◈'; color: var(--green); flex-shrink: 0; }
-
-/* ── DOWNLOAD ── */
-.dl-section { padding: 140px 48px; text-align: center; }
-.dl-inner { max-width: 600px; margin: 0 auto; }
-.dl-box {
-  border: 1px solid rgba(0,229,160,0.2);
-  padding: 52px; margin-top: 52px; position: relative;
-  background: var(--bg1);
-}
-.dl-box::before {
-  content: '◈ DOWNLOAD';
-  position: absolute; top: -10px; left: 28px;
-  background: var(--bg1); padding: 0 10px;
-  font-family: var(--mono); font-size: 0.65rem;
-  color: var(--green); letter-spacing: 0.3em;
-}
-.dl-file { font-family: var(--mono); font-size: 1.1rem; color: var(--fg); margin-bottom: 8px; }
-.dl-meta { font-family: var(--mono); font-size: 0.7rem; color: var(--fg-dim); margin-bottom: 36px; line-height: 1.8; }
-.dl-steps { text-align: left; margin-top: 40px; padding-top: 32px; border-top: 1px solid rgba(0,229,160,0.1); }
-.dl-steps h4 { font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.3em; color: var(--fg-dim); margin-bottom: 20px; }
-.step { display: flex; gap: 16px; margin-bottom: 14px; }
-.step-n { font-family: var(--mono); font-size: 0.72rem; color: var(--fg-dim); min-width: 24px; }
-.step-t { font-family: var(--mono); font-size: 0.75rem; color: var(--fg-mid); line-height: 1.6; }
-.step-t code { color: var(--amber); background: rgba(245,166,35,0.1); padding: 1px 6px; }
-.step-t a { color: var(--amber); }
-
-/* ── FOOTER ── */
-footer {
-  border-top: 1px solid rgba(0,229,160,0.08);
-  padding: 32px 48px;
-  display: flex; justify-content: space-between; align-items: center;
-  font-family: var(--mono); font-size: 0.68rem; color: var(--fg-dim); flex-wrap: wrap; gap: 12px;
-}
-footer a { color: var(--fg-dim); text-decoration: none; transition: color 0.2s; }
-footer a:hover { color: var(--green); }
-
-/* ── DIVIDER ── */
-.div { height: 1px; background: linear-gradient(90deg,transparent,rgba(0,229,160,0.15),transparent); margin: 0 48px; }
-
-@keyframes rise { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
-
-/* scroll reveal */
-.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s ease; }
-.reveal.visible { opacity: 1; transform: none; }
-
-@media(max-width:768px){
-  nav{padding:0 20px;} .nav-links{display:none;}
-  .hero{padding:80px 20px 60px;} .stats-bar{gap:32px;padding:24px;}
-  .section,.cmds-section,.changelog-section,.dl-section{padding:80px 20px;}
-  .bg-grid{grid-template-columns:repeat(2,1fr);}
-  footer{padding:24px 20px;}
-}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
 
-<div id="cursor"></div>
-<div id="cursor-ring"></div>
+<header class="wrap top">
+  <a class="name" href="#"><img src="logo.png" alt="" width="40" height="40">ARCH</a>
+  <a class="hide" href="#look">Screenshots</a>
+  <a href="#get">Install</a>
+  <a href="https://github.com/CostcoMobilityScooter/arch">GitHub</a>
+</header>
 
-<nav>
-  <a href="#" class="nav-logo">ARCH<span>v5.0</span></a>
-  <div class="nav-links">
-    <a href="#features">Features</a>
-    <a href="#backgrounds">Backgrounds</a>
-    <a href="#commands">Commands</a>
-    <a href="#changelog">Changelog</a>
-    <a href="#download">Download</a>
-    <a href="https://github.com/CostcoMobilityScooter/arch" target="_blank">GitHub ↗</a>
+<main>
+<section class="wrap hero">
+  <div>
+    <h1>Run your whole PC from one prompt</h1>
+    <p>ARCH is a launcher and terminal for Windows. Type what you want: a game, an app, a song, a website. It looks and sounds like an old computer, and it starts your games from every store.</p>
+    <a class="button" href="https://github.com/CostcoMobilityScooter/arch/releases/download/v13.2/ARCH-Setup-13.2.exe">Download ARCH 13.2</a>
+    <p class="small">Free and open source. Windows 10 and 11, 54&nbsp;MB.</p>
   </div>
-  <a href="#download" class="nav-dl">GET ARCH</a>
-</nav>
-
-<!-- HERO -->
-<section class="hero">
-  <div class="hero-inner">
-    <p class="hero-eyebrow">◈ VERSION 5.0 — WINDOWS 10/11</p>
-    <h1 class="hero-title">A<span class="accent">R</span>CH</h1>
-    <p class="hero-sub-title">ADVANCED RESPONSIVE COMMAND HUB</p>
-    <p class="hero-desc">
-      A <strong>fullscreen terminal shell</strong> for Windows.<br>
-      Launch apps, monitor your system, chat with AI,<br>
-      and make your old PC feel brand new.
-    </p>
-    <div class="hero-btns">
-      <a href="#download" class="btn btn-primary">⬇ Download Free</a>
-      <a href="#features" class="btn btn-ghost">Explore Features</a>
-      <a href="https://github.com/CostcoMobilityScooter/arch" target="_blank" class="btn btn-ghost">GitHub →</a>
+  <div>
+    <div class="case notch"><div>
+      <div class="bezel"><div class="crt" id="crt">
+        <div id="out" role="log" aria-label="Demo output" tabindex="0"></div>
+        <form id="form"><label for="cmd">arch~$</label><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" aria-label="Type a command in the ARCH demo"></form>
+      </div></div>
+      <div class="front" aria-hidden="true"><i></i><b></b></div>
+    </div></div>
+    <div class="neck" aria-hidden="true"></div>
+    <div class="foot notch" aria-hidden="true"><div></div></div>
+    <div class="keys" aria-label="Commands to try">
+      <button type="button">help</button><button type="button">games</button><button type="button">theme synthwave</button><button type="button">calc 1920*1080</button>
     </div>
+  </div>
+</section>
 
-    <div class="terminal-wrap">
-      <div class="terminal">
-        <div class="t-titlebar">
-          <div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div>
-          <span class="t-bar-title">◈ ARCH v5.0 — Advanced Responsive Command Hub</span>
-        </div>
-        <div class="t-body" id="demo"></div>
+<section class="paper" id="look">
+  <div class="wrap">
+    <h2>What it looks like</h2>
+    <p>These are real screens from ARCH 13.2. The logins in the vault are made up.</p>
+    <div class="views">
+      <div class="tabs" role="tablist" aria-label="Screens" aria-orientation="vertical">
+        <button role="tab" id="t0" aria-controls="view" aria-selected="true" data-src="screenshots/apps.png" data-alt="The ARCH prompt with a few commands run, and a clock and calculator open in small windows"><strong>The prompt</strong><span>Type commands, and open small apps in windows on top.</span></button>
+        <button role="tab" id="t1" aria-controls="view" aria-selected="false" tabindex="-1" data-src="screenshots/themes.png" data-alt="The theme gallery: a grid of twelve colour themes with live previews"><strong>Themes</strong><span>17 built in. Arrow through them and the screen changes as you go.</span></button>
+        <button role="tab" id="t2" aria-controls="view" aria-selected="false" tabindex="-1" data-src="screenshots/vault.png" data-alt="The password vault with five example logins"><strong>Vault</strong><span>Encrypted logins and 2FA codes, with a password generator.</span></button>
+        <button role="tab" id="t3" aria-controls="view" aria-selected="false" tabindex="-1" data-src="screenshots/help.png" data-alt="The help screen: topics, commands and examples you can click"><strong>Help</strong><span>Every command with examples you can click. Press F1.</span></button>
+        <button role="tab" id="t4" aria-controls="view" aria-selected="false" tabindex="-1" data-src="screenshots/boot.png" data-alt="The startup screen: green text loading line by line with a progress bar"><strong>Startup</strong><span>It boots like it's 1985. Any key skips it.</span></button>
       </div>
+      <div class="shot" id="view" role="tabpanel" aria-labelledby="t0"><img src="screenshots/apps.png" width="1280" height="800" alt="The ARCH prompt with a few commands run, and a clock and calculator open in small windows"></div>
     </div>
   </div>
 </section>
 
-<!-- STATS -->
-<div class="stats-bar reveal">
-  <div class="stat"><div class="stat-num">60<span style="color:var(--fg-dim);font-size:2rem">+</span></div><div class="stat-label">APPS DETECTED</div></div>
-  <div class="stat"><div class="stat-num">4</div><div class="stat-label">LIVE BACKGROUNDS</div></div>
-  <div class="stat"><div class="stat-num">60<span style="color:var(--fg-dim);font-size:2rem">+</span></div><div class="stat-label">COMMANDS</div></div>
-  <div class="stat"><div class="stat-num">8</div><div class="stat-label">BUILT-IN THEMES</div></div>
-  <div class="stat"><div class="stat-num">0</div><div class="stat-label">COST</div></div>
-</div>
-
-<!-- FEATURES -->
-<section class="section" id="features">
-  <p class="section-eyebrow reveal">// WHAT IT DOES</p>
-  <h2 class="section-title reveal">Built for<br><span>power users.</span></h2>
-  <div class="features-grid reveal">
-    <div class="feature"><div class="feat-icon">⚡</div><div class="feat-name">App Launcher</div><div class="feat-desc">Auto-detects 60+ installed apps. Fuzzy search, favorites, aliases. Launch anything in under a second without touching your mouse.</div></div>
-    <div class="feature"><div class="feat-icon">📊</div><div class="feat-name">System Monitor</div><div class="feat-desc">Live CPU, RAM, disk, network stats on boot. Battery status, process viewer, kill tasks, real-time graphs — all keyboard driven.</div></div>
-    <div class="feature"><div class="feat-icon">🤖</div><div class="feat-name">AI Assistant</div><div class="feat-desc">Powered by Gemini (free API). Ask questions, translate text, define words, summarize web pages — with conversation memory.</div></div>
-    <div class="feature"><div class="feat-icon">📈</div><div class="feat-name">Crypto Ticker</div><div class="feat-desc">Live BTC, ETH, SOL, DOGE prices scroll across the top bar with 24h change arrows. Pulls from CoinGecko, no key needed.</div></div>
-    <div class="feature"><div class="feat-icon">🎨</div><div class="feat-name">Themes & Backgrounds</div><div class="feat-desc">8 built-in colour themes. 4 live animated backgrounds: stars, ocean waves, space flythrough, matrix rain. All switchable live.</div></div>
-    <div class="feature"><div class="feat-icon">🔒</div><div class="feat-name">Security</div><div class="feat-desc">Password lock screen with recovery key. XOR-encrypted secret vault. Secure password generator.</div></div>
-    <div class="feature"><div class="feat-icon">⏱</div><div class="feat-name">Productivity</div><div class="feat-desc">Timers, Pomodoro, reminders, stopwatch, notes, todos, sticky notes, clipboard history.</div></div>
-    <div class="feature"><div class="feat-icon">🌐</div><div class="feat-name">Network Tools</div><div class="feat-desc">Ping, DNS lookup, port scan, speed test, traceroute, HTTP headers, IP lookup, whois.</div></div>
-    <div class="feature"><div class="feat-icon">⚙️</div><div class="feat-name">Automation</div><div class="feat-desc">Macro recording, cron job scheduler, command chaining with &&, custom aliases, script runner.</div></div>
+<section class="does">
+  <div class="wrap">
+    <h2>Things to type</h2>
+    <dl>
+      <div><dt>games</dt><dd>Your library from Steam, Epic, GOG, Riot, Xbox and more, with cover art.</dd></div>
+      <div><dt>play last</dt><dd>Jump back into the game you played last.</dd></div>
+      <div><dt>deals</dt><dd>Games that are free to keep right now, and what's on sale on Steam.</dd></div>
+      <div><dt>stats</dt><dd>How much you played this week, your streak, and your year.</dd></div>
+      <div><dt>music</dt><dd>Your own songs with album art and a visualizer.</dd></div>
+      <div><dt>yt</dt><dd>Search YouTube and watch inside ARCH.</dd></div>
+      <div><dt>focus 25m</dt><dd>Closes distracting apps and sites until the time is up.</dd></div>
+      <div><dt>discord</dt><dd>Shows friends what you're playing, or exactly what you write.</dd></div>
+      <div><dt>vault</dt><dd>Your logins and 2FA codes, locked with your password.</dd></div>
+      <div><dt>shell on</dt><dd>Makes ARCH your desktop instead of the Windows taskbar. One command puts it back.</dd></div>
+    </dl>
   </div>
 </section>
 
-<div class="div"></div>
-
-<!-- BACKGROUNDS -->
-<section class="bg-section" id="backgrounds">
-  <div class="bg-inner">
-    <p class="section-eyebrow reveal">// LIVE BACKGROUNDS</p>
-    <h2 class="section-title reveal">Your terminal,<br><span>alive.</span></h2>
-    <div class="bg-grid reveal">
-      <div class="bg-card"><canvas id="c-stars"></canvas><div class="bg-label">STARS</div><div class="bg-cmd">bg stars</div></div>
-      <div class="bg-card"><canvas id="c-ocean"></canvas><div class="bg-label">OCEAN</div><div class="bg-cmd">bg ocean</div></div>
-      <div class="bg-card"><canvas id="c-space"></canvas><div class="bg-label">SPACE</div><div class="bg-cmd">bg space</div></div>
-      <div class="bg-card"><canvas id="c-matrix"></canvas><div class="bg-label">MATRIX</div><div class="bg-cmd">bg matrix</div></div>
-    </div>
+<section class="wrap get" id="get">
+  <div>
+    <h2>Install it</h2>
+    <ol>
+      <li>Download <a href="https://github.com/CostcoMobilityScooter/arch/releases/download/v13.2/ARCH-Setup-13.2.exe">ARCH-Setup-13.2.exe</a> and open it. You don't need Python or admin rights.</li>
+      <li>Open ARCH from the Start menu. A short tour sets up the basics.</li>
+      <li>Type <code>help</code> whenever you're stuck.</li>
+    </ol>
+    <a class="button" href="https://github.com/CostcoMobilityScooter/arch/releases/download/v13.2/ARCH-Setup-13.2.exe">Download ARCH 13.2</a>
+  </div>
+  <div class="note">
+    <h3>If Windows says it protected your PC</h3>
+    <p>ARCH isn't signed with a paid certificate, so Windows doesn't know it yet. Click "More info", then "Run anyway".</p>
+    <h3>If Smart App Control blocks it</h3>
+    <p>Get <a href="https://github.com/CostcoMobilityScooter/arch/releases/latest/download/ARCH_shareable.zip">the zip</a> instead. Right-click it, choose Properties, tick Unblock, unzip it and run <code>INSTALL.bat</code>. This way needs <a href="https://www.python.org/downloads/">Python</a> 3.10 or newer, and it may still be blocked on some PCs.</p>
+    <h3>Where your things are kept</h3>
+    <p>Settings, notes and the vault stay on your PC, in their own folder, so updates don't touch them.</p>
   </div>
 </section>
+</main>
 
-<div class="div"></div>
-
-<!-- COMMANDS -->
-<section class="cmds-section" id="commands">
-  <div class="cmds-inner">
-    <p class="section-eyebrow reveal">// COMMAND REFERENCE</p>
-    <h2 class="section-title reveal">Type and go.<br><span>No clicks.</span></h2>
-    <div class="cmds-grid reveal">
-      <div class="cmd-row"><div class="cmd-name">ask &lt;question&gt;</div><div class="cmd-desc">Ask the AI anything</div></div>
-      <div class="cmd-row"><div class="cmd-name">sys</div><div class="cmd-desc">Full system stats snapshot</div></div>
-      <div class="cmd-row"><div class="cmd-name">bg stars|ocean|space|matrix</div><div class="cmd-desc">Switch live background</div></div>
-      <div class="cmd-row"><div class="cmd-name">theme &lt;name&gt;</div><div class="cmd-desc">Switch colour theme</div></div>
-      <div class="cmd-row"><div class="cmd-name">ping &lt;host&gt;</div><div class="cmd-desc">Ping any host</div></div>
-      <div class="cmd-row"><div class="cmd-name">timer 25m Focus</div><div class="cmd-desc">Labelled countdown timer</div></div>
-      <div class="cmd-row"><div class="cmd-name">calc &lt;expr&gt;</div><div class="cmd-desc">Math calculator</div></div>
-      <div class="cmd-row"><div class="cmd-name">translate es hello</div><div class="cmd-desc">Translate to any language</div></div>
-      <div class="cmd-row"><div class="cmd-name">note &lt;text&gt;</div><div class="cmd-desc">Save a quick note</div></div>
-      <div class="cmd-row"><div class="cmd-name">speedtest</div><div class="cmd-desc">Test internet speed</div></div>
-      <div class="cmd-row"><div class="cmd-name">vault add &lt;k&gt; &lt;v&gt;</div><div class="cmd-desc">Encrypted secret storage</div></div>
-      <div class="cmd-row"><div class="cmd-name">matrix</div><div class="cmd-desc">Matrix rain fullscreen</div></div>
-      <div class="cmd-row"><div class="cmd-name">weather &lt;city&gt;</div><div class="cmd-desc">Current weather</div></div>
-      <div class="cmd-row"><div class="cmd-name">ps</div><div class="cmd-desc">Top running processes</div></div>
-      <div class="cmd-row"><div class="cmd-name">lock set &lt;pw&gt;</div><div class="cmd-desc">Password lock screen</div></div>
-      <div class="cmd-row"><div class="cmd-name">macro record</div><div class="cmd-desc">Record command macros</div></div>
-      <div class="cmd-row"><div class="cmd-name">graph</div><div class="cmd-desc">Live CPU/RAM graph</div></div>
-      <div class="cmd-row"><div class="cmd-name">apikey set &lt;key&gt;</div><div class="cmd-desc">Set Gemini AI key</div></div>
-      <div class="cmd-row"><div class="cmd-name">fav add &lt;app&gt;</div><div class="cmd-desc">Add app to favourites</div></div>
-      <div class="cmd-row"><div class="cmd-name">help</div><div class="cmd-desc">Full command reference</div></div>
-    </div>
-  </div>
-</section>
-
-<div class="div"></div>
-
-<!-- CHANGELOG -->
-<section class="changelog-section" id="changelog">
-  <div class="changelog-inner">
-    <p class="section-eyebrow reveal">// CHANGELOG</p>
-    <h2 class="section-title reveal">What's<br><span>new.</span></h2>
-
-    <div class="version-block reveal">
-      <span class="version-tag">v5.0</span>
-      <div class="version-date">May 2026 — Latest</div>
-      <div class="version-title">The Shell Update</div>
-      <ul class="version-changes">
-        <li>4 live animated backgrounds: stars, ocean, space, matrix</li>
-        <li>Crypto ticker in top bar — BTC, ETH, SOL, DOGE with 24h change</li>
-        <li>Massively improved app scanner — 60+ apps including Adobe, Office, Epic, GOG</li>
-        <li>New v5 boot sequence with live system snapshot</li>
-        <li>Boot, click, and error sound cues</li>
-        <li>Two-column help display with faded descriptions</li>
-        <li>Gemini AI integration (free API key)</li>
-        <li>Update checker with clickable download link</li>
-        <li>Config saving fixed for standalone .exe</li>
-      </ul>
-    </div>
-
-    <div class="version-block reveal">
-      <span class="version-tag old">v4.52</span>
-      <div class="version-date">Initial release</div>
-      <div class="version-title">The Foundation</div>
-      <ul class="version-changes">
-        <li>Core terminal launcher with fuzzy search</li>
-        <li>System monitoring, network tools, file browser</li>
-        <li>8 built-in themes, custom theme builder</li>
-        <li>Password lock, encrypted vault</li>
-        <li>Timers, notes, todos, clipboard history</li>
-        <li>Macro recording, cron scheduler</li>
-        <li>Star field background animation</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<div class="div"></div>
-
-<!-- DOWNLOAD -->
-<section class="dl-section" id="download">
-  <div class="dl-inner">
-    <p class="section-eyebrow reveal">// GET ARCH</p>
-    <h2 class="section-title reveal" style="text-align:center">Free.<br><span>Always.</span></h2>
-    <div class="dl-box reveal">
-      <div class="dl-file">ARCH_shareable.zip</div>
-      <div class="dl-meta">
-        Windows 10/11 · Python 3.8+ to build · ~25 KB download<br>
-        Builds to a standalone .exe · No Python needed to run
-      </div>
-      <a href="https://github.com/CostcoMobilityScooter/arch/releases/latest/download/ARCH_shareable.zip"
-         class="btn btn-primary" style="width:100%;justify-content:center;font-size:0.85rem;padding:18px;">
-        ⬇ Download ARCH v5.0
-      </a>
-      <div class="dl-steps">
-        <h4>// SETUP IN 3 STEPS</h4>
-        <div class="step"><span class="step-n">01</span><span class="step-t">Install <a href="https://python.org">Python 3.8+</a> — check <code>Add Python to PATH</code></span></div>
-        <div class="step"><span class="step-n">02</span><span class="step-t">Extract the zip and double-click <code>BUILD_EXE.bat</code></span></div>
-        <div class="step"><span class="step-n">03</span><span class="step-t">Run <code>dist\ARCH.exe</code> — type <code>help</code> to get started</span></div>
-        <div class="step" style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(0,229,160,0.08)">
-          <span class="step-n">✦</span>
-          <span class="step-t">Optional: get a free <a href="https://aistudio.google.com">Gemini API key</a> and run <code>apikey set &lt;key&gt;</code> to enable AI</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <span>◈ ARCH v5.0 — Free & open source — Made by <a href="https://github.com/CostcoMobilityScooter" target="_blank">CostcoMobilityScooter</a></span>
-  <span>
-    <a href="https://github.com/CostcoMobilityScooter/arch" target="_blank">GitHub</a> ·
-    <a href="https://github.com/CostcoMobilityScooter/arch/releases" target="_blank">Releases</a> ·
-    <a href="https://github.com/CostcoMobilityScooter/arch/issues" target="_blank">Report a bug</a>
-  </span>
-</footer>
+<footer><div class="wrap">
+  <span>Made by <a href="https://github.com/CostcoMobilityScooter">CostcoMobilityScooter</a>. MIT license.</span>
+  <a href="https://github.com/CostcoMobilityScooter/arch/releases">All versions</a>
+  <a href="https://github.com/CostcoMobilityScooter/arch/issues">Report a problem</a>
+</div></footer>
 
 <script>
-// ── Custom cursor ────────────────────────────────────────────────────────────
-const cur = document.getElementById('cursor');
-const ring = document.getElementById('cursor-ring');
-let mx=0,my=0,rx=0,ry=0;
-document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; cur.style.left=mx+'px'; cur.style.top=my+'px'; });
-(function animRing(){ rx+=(mx-rx)*0.12; ry+=(my-ry)*0.12; ring.style.left=rx+'px'; ring.style.top=ry+'px'; requestAnimationFrame(animRing); })();
+const $ = s => document.querySelector(s), crt = $("#crt"), out = $("#out"), cmd = $("#cmd");
+// ARCH's own colours: background, text, quiet text, errors, highlights
+const THEMES = {
+  green: "#0d0d0d #00ff88 #3bb57e #ff6b6b #44aaff", amber: "#0d0900 #ffb000 #9a7420 #ff6b6b #ffdd88", blue: "#00050d #00aaff #2f78aa #ff6b6b #88ddff",
+  white: "#0d0d0d #ffffff #8a8a8a #ff6b6b #aaaaff", matrix: "#000000 #00ff00 #2a8f2a #ff5555 #00ff88", red: "#0d0000 #ff4455 #a8414f #ff8800 #ffaaaa",
+  cyan: "#000d0d #00ffee #2a8f89 #ff6b6b #88ffee", purple: "#05000d #cc88ff #8259b8 #ff6b6b #ff88dd", synthwave: "#0f0617 #ff4fd8 #a052ad #ffb347 #3ff0ff",
+  toxic: "#050a00 #b6ff00 #6f9a24 #ff5570 #ffe600", ember: "#0f0602 #ff7a1a #a85a28 #ff5b5b #ffd166", arctic: "#050b14 #9fe6ff #5c8aad #ff6b6b #ffffff",
+  bloodmoon: "#0a0000 #ff3350 #a83045 #ffae00 #ff8fa0", gold: "#0b0900 #ffd700 #9c8426 #ff6b5b #fff1a8", vapor: "#120a1f #7afcff #8562b5 #ff6ad5 #ff9de2",
+  stealth: "#0a0a0a #c8c8c8 #7d7d7d #ff6b6b #8ab4ff", contrast: "#000000 #ffffff #cccccc #ff8080 #ffd700" };
+const history = []; let at = 0;
 
-// ── Scroll reveal ────────────────────────────────────────────────────────────
-const io = new IntersectionObserver(entries => {
-  entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
-}, { threshold: 0.1 });
-document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-
-// ── Terminal demo ────────────────────────────────────────────────────────────
-const lines = [
-  {t:"  ◈ Scanning for installed apps...",cl:"t-dim",p:500},
-  {t:"  found 63 apps\n",cl:"t-green",p:200},
-  {t:"  CPU 3.1%  RAM 58%  (9.3 GB / 16 GB)\n\n",cl:"t-blue",p:400},
-  {t:"arch~$ ",cl:"t-prompt",p:0},{t:"bg space",cl:"t-green",type:true,p:700},
-  {t:"\n  Background → space\n\n",cl:"t-dim",p:400},
-  {t:"arch~$ ",cl:"t-prompt",p:0},{t:"ask explain quantum computing simply",cl:"t-green",type:true,p:900},
-  {t:"\n  ◈ Thinking...\n",cl:"t-dim",p:1400},
-  {t:"  Quantum computers use qubits that can be 0 and 1\n  at the same time, letting them solve certain problems\n  exponentially faster than regular computers.\n\n",cl:"t-blue",p:600},
-  {t:"arch~$ ",cl:"t-prompt",p:0},{t:"theme amber",cl:"t-green",type:true,p:700},
-  {t:"\n  Theme → amber\n\n",cl:"t-amber",p:500},
-  {t:"arch~$ ",cl:"t-prompt",p:0},
-];
-const demo = document.getElementById('demo');
-let li = 0;
-function sp(text,cls){ const s=document.createElement('span'); s.className=cls; s.textContent=text; return s; }
-function typeIt(text,cls,cb){ let i=0; const s=document.createElement('span'); s.className=cls; demo.appendChild(s); (function t(){ if(i<text.length){s.textContent+=text[i++];setTimeout(t,35+Math.random()*25);}else cb&&cb(); })(); }
-function nextLine(){
-  if(li>=lines.length){ const c=document.createElement('span'); c.className='t-cursor'; demo.appendChild(c); setTimeout(()=>{demo.innerHTML='';li=0;nextLine();},3500); return; }
-  const l=lines[li++];
-  if(l.type) typeIt(l.t,l.cl,()=>setTimeout(nextLine,l.p));
-  else{ demo.appendChild(sp(l.t,l.cl)); setTimeout(nextLine,l.p); }
+function say(text, cls) { const s = document.createElement("span"); if (cls) s.className = cls; s.textContent = text + "\n"; out.append(s); }
+function links(words, pre = "") {
+  words.forEach((w, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = w; b.onclick = e => { e.stopPropagation(); run(pre + w); }; out.append(i ? "  " : "  ", b); });
+  out.append("\n");
 }
-setTimeout(nextLine,800);
-
-// ── Background canvas previews ───────────────────────────────────────────────
-function initCanvas(id, drawFn) {
-  const canvas = document.getElementById(id);
-  if(!canvas) return;
-  const ctx = canvas.getContext('2d');
-  function resize(){ canvas.width=canvas.offsetWidth; canvas.height=canvas.offsetHeight; }
-  resize();
-  new ResizeObserver(resize).observe(canvas);
-  drawFn(canvas, ctx);
+const DO = {
+  help() { say("  Try one of these here:", "dim"); links(["games", "deals", "stats", "music", "vault", "theme", "calc 6*7", "clear", "download"]); say("  The real ARCH has many more.", "dim"); },
+  games() { say("  In ARCH, your games from every store open here as one library."); say("  Steam, Epic, GOG, Riot, Xbox, Battle.net, EA, Ubisoft", "info"); },
+  play() { say("  In ARCH, this starts your game right away."); },
+  deals() { say("  In ARCH, this lists games that are free to keep today."); },
+  stats() { say("  In ARCH, this shows your playtime from every launcher."); },
+  music() { say("  In ARCH, this plays your own songs with album art."); },
+  vault() { say("  In ARCH, this opens your encrypted logins and 2FA codes."); },
+  hello() { say("  hello!"); },
+  clear() { out.textContent = ""; },
+  download() { say("  Going to the install steps.", "info"); $("#get").scrollIntoView(); },
+  theme(a) {
+    if (!a) { say("  Pick one:", "dim"); return links(Object.keys(THEMES), "theme "); }
+    if (!Object.hasOwn(THEMES, a)) return say(`  There's no theme called ${a}. Type theme to see them all.`, "err");
+    THEMES[a].split(" ").forEach((c, i) => crt.style.setProperty(["--bg", "--fg", "--dim", "--err", "--info"][i], c));
+    say(`  Theme: ${a}`);
+  },
+  calc(a) {
+    let v; if (/^[\d\s.+\-*/()]+$/.test(a)) try { v = Function(`"use strict";return (${a})`)(); } catch {}
+    Number.isFinite(v) ? say(`  ${a} = ${v.toLocaleString("en-US", { maximumFractionDigits: 6 })}`) : say("  Type a sum, like calc 6*7.", "err");
+  } };
+function run(text) {
+  text = text.trim(); if (!text) return;
+  history.push(text); at = history.length;
+  say((out.textContent ? "\n" : "") + "arch~$ " + text, "dim");
+  const [name, ...rest] = text.split(/\s+/), key = name.toLowerCase();
+  Object.hasOwn(DO, key) ? DO[key](rest.join(" ").toLowerCase()) : say(`  This demo doesn't know ${name}. Type help to see what it can do.`, "err");
+  out.scrollTop = out.scrollHeight;
 }
+$("#form").onsubmit = e => { e.preventDefault(); run(cmd.value); cmd.value = ""; };
+cmd.onkeydown = e => {
+  const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!d) return;
+  e.preventDefault(); at = Math.max(0, Math.min(history.length, at + d)); cmd.value = history[at] || "";
+};
+crt.onclick = () => { if (!getSelection().toString()) cmd.focus({ preventScroll: true }); };
+document.querySelectorAll(".keys button").forEach(b => b.onclick = () => run(b.textContent));
+say("ARCH 13.2"); say("This is a small demo. Type help and press Enter.", "dim");
 
-// Stars
-initCanvas('c-stars', (c,ctx) => {
-  const stars = Array.from({length:80},()=>({x:Math.random()*c.width,y:Math.random()*c.height,s:Math.random()*1.5+0.3,v:Math.random()*0.4+0.1}));
-  (function draw(){
-    ctx.fillStyle='#05080a'; ctx.fillRect(0,0,c.width,c.height);
-    ctx.fillStyle='#3a5a6e';
-    stars.forEach(s=>{ ctx.beginPath(); ctx.arc(s.x,s.y,s.s,0,Math.PI*2); ctx.fill(); s.x-=s.v; if(s.x<0){s.x=c.width;s.y=Math.random()*c.height;} });
-    requestAnimationFrame(draw);
-  })();
-});
-
-// Ocean
-initCanvas('c-ocean', (c,ctx) => {
-  let t=0;
-  const cols=Math.floor(c.width/3);
-  const phases=Array.from({length:cols},()=>Math.random()*Math.PI*2);
-  (function draw(){
-    ctx.fillStyle='#05080a'; ctx.fillRect(0,0,c.width,c.height);
-    t+=0.03;
-    for(let i=0;i<cols;i++){
-      const x=i*3;
-      const wy=c.height*0.6+Math.sin(t+phases[i])*20+Math.sin(t*0.5+phases[i]*1.3)*10;
-      ctx.strokeStyle='#0c2030'; ctx.lineWidth=3;
-      ctx.beginPath(); ctx.moveTo(x,wy); ctx.lineTo(x,c.height); ctx.stroke();
-    }
-    requestAnimationFrame(draw);
-  })();
-});
-
-// Space
-initCanvas('c-space', (c,ctx) => {
-  const cx=c.width/2, cy=c.height/2;
-  const stars=Array.from({length:120},()=>{
-    const a=Math.random()*Math.PI*2, d=Math.random()*Math.min(c.width,c.height)*0.5;
-    return {x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d,a,d,v:Math.random()*0.8+0.2,s:Math.random()*1.5+0.3};
-  });
-  (function draw(){
-    ctx.fillStyle='#05080a'; ctx.fillRect(0,0,c.width,c.height);
-    ctx.fillStyle='#3a5a6e';
-    stars.forEach(s=>{
-      s.d+=s.v; s.x=cx+Math.cos(s.a)*s.d; s.y=cy+Math.sin(s.a)*s.d;
-      if(s.x<0||s.x>c.width||s.y<0||s.y>c.height){s.a=Math.random()*Math.PI*2;s.d=1;s.x=cx;s.y=cy;}
-      const sz=Math.max(0.3,s.s*s.d/150);
-      ctx.beginPath(); ctx.arc(s.x,s.y,sz,0,Math.PI*2); ctx.fill();
-    });
-    requestAnimationFrame(draw);
-  })();
-});
-
-// Matrix
-initCanvas('c-matrix', (c,ctx) => {
-  const cols=Math.floor(c.width/12);
-  const rows=Array.from({length:cols},()=>({y:Math.random()*c.height/12,v:Math.random()*0.5+0.3}));
-  const chars='アイウエカキクケ01ABCDEF@#$';
-  (function draw(){
-    ctx.fillStyle='rgba(5,8,10,0.15)'; ctx.fillRect(0,0,c.width,c.height);
-    ctx.fillStyle='#0d2a1a'; ctx.font='10px JetBrains Mono';
-    rows.forEach((r,i)=>{
-      const ch=chars[Math.floor(Math.random()*chars.length)];
-      ctx.fillText(ch,i*12,r.y*12);
-      r.y+=r.v;
-      if(r.y*12>c.height+50) r.y=0;
-    });
-    requestAnimationFrame(draw);
-  })();
+const tabs = [...document.querySelectorAll("[role=tab]")], view = $("#view");
+function show(t) {
+  tabs.forEach(x => { x.setAttribute("aria-selected", x === t); x.tabIndex = x === t ? 0 : -1; });
+  view.setAttribute("aria-labelledby", t.id); const i = view.firstElementChild; i.src = t.dataset.src; i.alt = t.dataset.alt;
+}
+tabs.forEach((t, i) => {
+  t.onclick = () => show(t);
+  t.onkeydown = e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); show(n); };
 });
 </script>
 </body>

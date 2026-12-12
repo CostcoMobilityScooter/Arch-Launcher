@@ -37,7 +37,7 @@ Click **More info → Run anyway**.
 | **Make it yours** | a theme gallery and editor, plugins in plain Python, and accessibility options |
 
 ![Help](docs/screenshots/help.png)
-![Theme editor](docs/screenshots/theme-editor.png)
+![Themes](docs/screenshots/themes.png)
 
 ## First steps
 
