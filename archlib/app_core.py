@@ -382,6 +382,7 @@ class _CoreMixin:
         step()
 
     def show_window(self, sound=True):
+        self._shell_front = True                          # as the desktop: in front until you go to another app
         hidden = self.root.state() == "withdrawn"
         if hidden:
             try:
@@ -405,6 +406,9 @@ class _CoreMixin:
     def hide_window(self):
         if self.locked or self._quitting or self.root.state() == "withdrawn":
             return
+        if SHELL_MODE:                                    # the desktop never disappears, it goes behind your apps
+            self._shell_step_back()
+            return
         self.ui_sound.play("hide")
 
         def gone():
@@ -419,7 +423,7 @@ class _CoreMixin:
         self.toggle_window()
 
     def toggle_window(self):
-        if self.root.state() == "withdrawn":
+        if self.root.state() == "withdrawn" or (SHELL_MODE and not self._shell_front):
             self.show_window()
         else:
             self.hide_window()
@@ -1303,7 +1307,11 @@ class _CoreMixin:
         self.status_lbl.configure(text="   ".join(parts))
 
     def _refresh_esc_label(self):
-        self.esc_lbl.configure(text="esc hides" if self.hotkey_handle is not None else "esc quits")
+        if SHELL_MODE:
+            text = f"{self.cfg.get('hotkey')} shows ARCH" if self.hotkey_handle is not None else ""
+        else:
+            text = "esc hides" if self.hotkey_handle is not None else "esc quits"
+        self.esc_lbl.configure(text=text)
 
     def _sw_elapsed(self):
         sw = self.stopwatch
@@ -1677,11 +1685,15 @@ class _CoreMixin:
     def launch(self, name, target):
         if not self._remote_may_open(target):
             return
+        store = SHELL_MODE and str(target).startswith("shell:")
+        before = {w["hwnd"] for w in self._windows()} if store else set()
         try:
             open_target(target)
         except Exception as e:
             self.line(f"Couldn't open {name}: {e}", "err")
             return
+        if store:
+            self.root.after(8000, self._store_app_shown, name, before)
         self.ui_sound.play("launch")
         self.progress_line("launching", name)
         log = self.cfg.setdefault("launch_log", [])

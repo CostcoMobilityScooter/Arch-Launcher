@@ -75,6 +75,8 @@ class _ShellMixin:
         if not IS_WIN or not self.cfg.get("taskbar", True) or not self.strip.winfo_ismapped():
             return
         self._strip_wins = self._windows()
+        if SHELL_MODE:
+            self._shell_tidy_minimized([w["hwnd"] for w in self._strip_wins])
         try:
             self._strip_fg = foreground_window()
         except Exception:
@@ -116,6 +118,14 @@ class _ShellMixin:
             self._strip_hits.append((x, x + tw, w))
             x += tw + 6
             shown += 1
+        self._strip_bg = None
+        if self._bg_apps:
+            label = f"{len(self._bg_apps)} in the background"
+            tw = self.f_small.measure(label) + 18
+            c.create_rectangle(x, y0, x + tw, y1, fill=P["bar"], outline=P["dim"], dash=(2, 2))
+            c.create_text(x + tw / 2, (y0 + y1) / 2, text=label, font=self.f_small, fill=P["info"])
+            self._strip_bg = (x, x + tw)
+            x += tw + 6
         extra = len(self._strip_wins) - shown
         if extra > 0:
             c.create_text(x + 4, (y0 + y1) / 2, text=f"+{extra}", anchor="w", font=self.f_small, fill=P["dim"])
@@ -134,6 +144,10 @@ class _ShellMixin:
             if a <= ev.x <= b:
                 w.close() if action == "close" else w.restore()
                 return
+        bg = getattr(self, "_strip_bg", None)
+        if bg and bg[0] <= ev.x <= bg[1] and action == "focus":
+            self._background_menu(ev)
+            return
         w = self._strip_at(ev.x)
         if not w:
             return

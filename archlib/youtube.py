@@ -517,6 +517,8 @@ class _YouTubeMixin:
             flags = SWP_SHOWWINDOW | (0 if framed else SWP_NOACTIVATE)
         else:
             z, flags = 0, SWP_SHOWWINDOW
+            if SHELL_MODE and not self._shell_front:
+                flags |= SWP_NOACTIVATE | 0x0004          # SWP_NOZORDER: as the desktop, the page stays behind your apps
         u.SetWindowPos(hwnd, z, x, y, wd, ht, flags)
         if which == "browser":
             u.ShowWindow(hwnd, 5)

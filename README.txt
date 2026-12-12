@@ -76,6 +76,7 @@ PC
   power         lock / sleep / restart / shut down / sign out
   events        alarms, finished jobs and other notifications
   autostart on  start ARCH when you sign in
+  background    apps running without a window, like Steam and Discord by the clock (background steam opens it)
   shell on      make ARCH your whole desktop instead of Windows Explorer, from the next sign-in
                 shell off brings Explorer back. If ARCH ever fails to start twice, Explorer comes
                 back by itself. Stuck? Ctrl+Alt+Del → Task Manager → Run new task → explorer.exe

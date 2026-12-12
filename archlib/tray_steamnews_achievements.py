@@ -7,7 +7,7 @@ class _TrayExtrasMixin:
     # ══════════════════════════════════════════════════════════════════════════
 
     def start_tray(self):
-        if not IS_WIN or not self.cfg.get("tray", True) or self.tray:
+        if not IS_WIN or not self.cfg.get("tray", True) or self.tray or SHELL_MODE:      # as the desktop, there's no tray
             return
         try:
             import pystray

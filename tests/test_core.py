@@ -291,6 +291,25 @@ class ShellMode(unittest.TestCase):
                  ("ARCH", r"C:\x\Startup\ARCH.lnk", "you", True, "file")]
         self.assertEqual(A.startup_items_to_run(items), [("Discord", "discord.exe", "reg")])
 
+    def test_background_apps(self):
+        P = lambda pid, ppid, name, exe: {"pid": pid, "ppid": ppid, "name": name, "exe": exe}
+        S, D = r"C:\Steam", r"C:\Discord"
+        procs = [P(1, 0, "steam.exe", S + r"\steam.exe"), P(2, 1, "steamwebhelper.exe", S + r"\bin\cef\steamwebhelper.exe"),
+                 P(3, 1, "game.exe", S + r"\steamapps\common\g\game.exe"), P(4, 0, "Discord.exe", D + r"\app-1\Discord.exe"),
+                 P(5, 0, "iCUE.exe", r"C:\Corsair\iCUE.exe"), P(6, 0, "powershell.exe", None), P(9, 0, "services.exe", r"C:\Windows\System32\services.exe"), P(7, 0, "svchost.exe", None),
+                 P(8, 0, "Root.exe", r"C:\Root\Root.exe")]
+        startup = [("Steam", f'"{S}\\steam.exe" -silent', "reg"), ("Corsair", r'"C:\Corsair\iCUE Launcher.exe" --autorun', "reg"),
+                   ("Root", r"C:\x\Root.lnk", "file")]
+        apps = {"discord": "d.lnk", "services": "s.lnk", "powershell": "powershell.exe"}
+        got = lambda wins: [n for n, _ in A.background_apps(procs, wins, startup, apps)]
+        self.assertEqual(got(set()), ["Corsair", "discord", "Root", "Steam"])
+        self.assertEqual(got({2, 4}), ["Corsair", "Root"])                 # Steam's window belongs to its helper
+        self.assertEqual(got({3}), ["Corsair", "discord", "Root", "Steam"])      # a game's window isn't Steam's
+        targets = dict(A.background_apps(procs, set(), startup, apps))
+        self.assertEqual(targets["Steam"], "steam://open/main")
+        self.assertEqual(targets["Corsair"], r"C:\Corsair\iCUE Launcher.exe")
+        self.assertEqual(A.command_exe(r"C:\a b\x.exe /q"), r"C:\a b\x.exe")
+
     def test_wifi_name(self):
         text = ("    Name                   : Wi-Fi\n    State                  : connected\n"
                 "    SSID                   : Home Net\n    BSSID                  : aa:bb:cc:dd:ee:ff\n")

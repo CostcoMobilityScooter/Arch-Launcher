@@ -395,8 +395,6 @@ class _CalGamesMixin:
             target = g["launch"]
             if isinstance(target, list):
                 subprocess.Popen(target, creationflags=NO_WINDOW, cwd=os.path.dirname(target[0]))
-            elif target.startswith("shell:"):
-                subprocess.Popen(["explorer.exe", target])
             else:
                 open_target(target)
         except Exception as e:

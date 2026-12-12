@@ -41,7 +41,7 @@ HELP_TOPICS = [
      ["files", "f", "go", "find", "ls", "cd", "pwd", "tree", "size", "big", "dupes", "tidy", "preview", "diff", "zip",
       "unzip", "index"]),
     ("your pc", "windows, sound, power and system info",
-     ["win", "vol", "mute", "pause", "next", "prev", "np", "music", "power", "lockpc", "sleep", "restart", "shutdown",
+     ["win", "background", "vol", "mute", "pause", "next", "prev", "np", "music", "power", "lockpc", "sleep", "restart", "shutdown",
       "signout", "sys", "mem", "monitor", "dash", "ps", "kill", "battery", "startup", "shell", "quick"]),
     ("network", "wi-fi and connection tools",
      ["wifi", "ip", "ping", "dns", "whois", "tracert", "ports", "speedtest", "headers"]),

@@ -257,10 +257,27 @@ def valid_host(h):
     return bool(h) and not h.startswith("-") and re.fullmatch(r"[A-Za-z0-9.\-:\[\]_]+", h) is not None
 
 
+# Windows Settings doesn't open without Explorer (often without even an error), so shell mode uses the older windows.
+OLD_SETTINGS = {"startupapps": ("taskmgr.exe", "/0 /startup"), "sound": ("control.exe", "mmsys.cpl"),
+                "bluetooth": ("DevicePairingWizard.exe", ""), "display": ("rundll32.exe", "display.dll,ShowAdapterSettings 0")}
+
+
+def open_old_settings(uri):
+    exe, args = OLD_SETTINGS.get(uri.partition(":")[2], (None, None))
+    if not exe:
+        raise RuntimeError("Windows Settings needs Explorer. Type  shell off  to bring Explorer back")
+    os.startfile(exe, "open", args)
+
+
 def open_target(target):
     """Open a file, folder, URL or app the way double-clicking it would."""
     if IS_WIN:
-        os.startfile(target)
+        if SHELL_MODE and str(target).startswith("ms-settings:"):
+            open_old_settings(target)
+        elif SHELL_MODE and str(target).startswith("shell:AppsFolder\\"):
+            activate_store_app(target.partition("\\")[2])
+        else:
+            os.startfile(target)
     elif IS_MAC:
         subprocess.Popen(["open", target])
     elif target.endswith(".desktop") and shutil.which("gtk-launch"):
