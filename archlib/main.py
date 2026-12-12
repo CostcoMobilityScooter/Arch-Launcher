@@ -1,7 +1,7 @@
 """ARCH · the Arch class assembled from its parts, and the entry point."""
 
 
-class Arch(_CoreMixin, _CommandsMixin, _BootMixin, _FilesSystemMixin, _RemoteMixin, _UpdaterMixin, _DiscordMixin, _ShellMixin, _StartAppsMixin, _SettingsMixin, _BrowsingMixin, _OwnBrowserMixin, _DoctorMixin, _PaletteMixin, _TrayExtrasMixin, _SteamMixin, _YouTubeMixin, _HackMixin, _FocusMixin, _CaptureMixin, _CalGamesMixin, _ThemeAccessMixin, _VaultMixin, _SupportMixin, _WelcomeMixin, _DiscordStudioMixin, _DesktopShellMixin, _QuickSettingsMixin, _GamesLibraryMixin, _HomeMediaMixin, _GamingMixin, _FriendsMixin, _LockMixin):
+class Arch(_CoreMixin, _CommandsMixin, _BootMixin, _FilesSystemMixin, _RemoteMixin, _UpdaterMixin, _DiscordMixin, _ShellMixin, _StartAppsMixin, _SettingsMixin, _BrowsingMixin, _OwnBrowserMixin, _ShellWindowsMixin, _DoctorMixin, _PaletteMixin, _TrayExtrasMixin, _SteamMixin, _YouTubeMixin, _HackMixin, _FocusMixin, _CaptureMixin, _CalGamesMixin, _ThemeAccessMixin, _VaultMixin, _SupportMixin, _WelcomeMixin, _DiscordStudioMixin, _DesktopShellMixin, _QuickSettingsMixin, _GamesLibraryMixin, _HomeMediaMixin, _GamingMixin, _FriendsMixin, _LockMixin):
     """The app: one object, its methods spread across the archlib parts by area."""
 
 

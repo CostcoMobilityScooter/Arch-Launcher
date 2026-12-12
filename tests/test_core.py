@@ -290,6 +290,45 @@ class OwnBrowser(unittest.TestCase):
                 self.assertEqual(A.load_config(p)[0]["update_repo"], want)
 
 
+class ShellWindows(unittest.TestCase):
+    def test_arrows_go_where_windows_would(self):
+        def walk(keys, zone=None):
+            for k in keys.split():
+                zone = A.next_zone(zone, k)
+            return zone
+        self.assertEqual(walk("left"), "left")
+        self.assertEqual(walk("left up"), "top left")
+        self.assertEqual(walk("left up right"), "top right")
+        self.assertIsNone(walk("left right"))
+        self.assertEqual(walk("up"), "max")
+        self.assertIsNone(walk("up down"))
+        self.assertEqual(walk("down"), "min")
+        self.assertEqual(walk("right down up"), "right")
+
+    def test_zones_fill_the_screen(self):
+        area = (0, 0, 1921, 1051)
+        for parts in (("left", "right"), ("top left", "top right", "bottom left", "bottom right"), ("max",)):
+            self.assertEqual(sum(w * h for _, _, w, h in (A.zone_rect(z, area) for z in parts)), 1921 * 1051)
+        self.assertEqual(A.zone_rect("right", (100, 0, 1000, 500)), (600, 0, 500, 500))
+
+    def test_edges(self):
+        scr = (0, 0, 1920, 1080)
+        self.assertEqual(A.edge_zone(0, 500, scr), "left")
+        self.assertEqual(A.edge_zone(1919, 10, scr), "top right")
+        self.assertEqual(A.edge_zone(0, 1079, scr), "bottom left")
+        self.assertEqual(A.edge_zone(900, 0, scr), "max")
+        self.assertIsNone(A.edge_zone(900, 500, scr))
+
+    def test_strip_keeps_its_order(self):
+        a = A.Arch.__new__(A.Arch)
+
+        def order(*hs):
+            return [w["hwnd"] for w in a._strip_order([{"hwnd": h} for h in hs])]
+        self.assertEqual(order(2, 1), [1, 2])
+        self.assertEqual(order(1, 2), [1, 2])             # switching doesn't move them
+        self.assertEqual(order(3, 2), [2, 3])
+
+
 class ShellMode(unittest.TestCase):
     """ARCH as the Windows desktop: the safety net must hand the desktop back to Explorer."""
 

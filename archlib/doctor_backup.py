@@ -228,6 +228,8 @@ class _DoctorMixin:
         self.cfg["seen_version"] = VERSION
 
     WHATS_NEW = [
+        "shell mode has real window controls: alt+tab with live previews, win+arrows and dragging to an edge to snap, win for Start",
+        "app icons in the strip at the bottom, and right-click a window there to snap, maximize or close it",
         "your own browser works inside ARCH, with your logins and bookmarks: browse use mine",
         "shell mode works like a real desktop: ARCH stays behind your apps, minimized windows hide, background apps have a list",
         "shell off brings Explorer back and makes ARCH a normal app right away · sound, display and startup settings open in shell mode",

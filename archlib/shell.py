@@ -74,7 +74,7 @@ class _ShellMixin:
     def _refresh_strip(self):
         if not IS_WIN or not self.cfg.get("taskbar", True) or not self.strip.winfo_ismapped():
             return
-        self._strip_wins = self._windows()
+        self._strip_wins = self._strip_order(self._windows())
         if SHELL_MODE:
             self._shell_tidy_minimized([w["hwnd"] for w in self._strip_wins])
         try:
@@ -106,14 +106,17 @@ class _ShellMixin:
         shown = 0
         for w in self._strip_wins:
             label = w["app"] if w["app"] != "?" else w["title"][:14]
-            tw = self.f_small.measure(label) + 18
+            icon = self._app_icon(w["pid"])
+            tw = self.f_small.measure(label) + 18 + (20 if icon else 0)
             if x + tw > W - 260:
                 break
             active = w["hwnd"] == self._strip_fg
             hover = w["hwnd"] == self._strip_hover
             fill = P["fg"] if active else (mix_color(P["bar"], P["fg"], 0.18) if hover else P["bar"])
             c.create_rectangle(x, y0, x + tw, y1, fill=fill, outline=P["fg"] if hover or active else P["dim"])
-            c.create_text(x + tw / 2, (y0 + y1) / 2, text=label, font=self.f_small,
+            if icon:
+                c.create_image(x + 16, (y0 + y1) / 2, image=icon)
+            c.create_text(x + tw / 2 + (10 if icon else 0), (y0 + y1) / 2, text=label, font=self.f_small,
                           fill=P["bg"] if active else (P["dim"] if w["min"] else P["fg"]))
             self._strip_hits.append((x, x + tw, w))
             x += tw + 6
@@ -142,7 +145,8 @@ class _ShellMixin:
             return
         for a, b, w in getattr(self, "_strip_apps", []):
             if a <= ev.x <= b:
-                w.close() if action == "close" else w.restore()
+                if action != "menu":
+                    w.close() if action == "close" else w.restore()
                 return
         bg = getattr(self, "_strip_bg", None)
         if bg and bg[0] <= ev.x <= bg[1] and action == "focus":
@@ -151,7 +155,9 @@ class _ShellMixin:
         w = self._strip_at(ev.x)
         if not w:
             return
-        if action == "close":
+        if action == "menu":
+            self._window_menu(ev, w)
+        elif action == "close":
             window_action(w["hwnd"], "close")
             self.root.after(400, self._refresh_strip)
         elif w["hwnd"] == self._strip_fg and not w["min"]:

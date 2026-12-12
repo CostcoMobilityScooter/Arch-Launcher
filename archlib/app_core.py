@@ -309,6 +309,7 @@ class _CoreMixin:
         self.strip = self._reg(tk.Canvas(r, height=28, highlightthickness=0, cursor="hand2"), bg="bar")
         self.strip.bind("<Button-1>", lambda ev: self._strip_click(ev))
         self.strip.bind("<Button-2>", lambda ev: self._strip_click(ev, "close"))
+        self.strip.bind("<Button-3>", lambda ev: self._strip_click(ev, "menu"))
         self.strip.bind("<Motion>", self._strip_motion)
         self.strip.bind("<Leave>", lambda ev: (setattr(self, "_strip_hover", None), self._draw_strip()))
 

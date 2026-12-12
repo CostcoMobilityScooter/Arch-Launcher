@@ -36,6 +36,7 @@ PARTS = (
     "settings.py",
     "browsing.py",
     "own_browser.py",
+    "shell_windows.py",
     "doctor_backup.py",
     "palette_plugins.py",
     "tray_steamnews_achievements.py",

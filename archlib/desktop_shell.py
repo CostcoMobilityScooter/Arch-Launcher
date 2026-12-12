@@ -375,12 +375,14 @@ class _DesktopShellMixin:
         self.save()
         self.event("shell mode turned off", "info")
         if SHELL_MODE:
+            self._shell_keys_off()                        # before Explorer starts, so it can have Alt+Tab and the Win key
             if not desktop_running():
                 try:
                     start_explorer()
                 except OSError as e:
                     self.line(f"Shell mode is off, but Explorer didn't start: {e}", "err")
                     self.line("Sign out and back in to get it back: signout", "dim")
+                    self._shell_keys_on()
                     return
             self.line("Shell mode is off, and Explorer is your desktop again. ARCH is a normal app now.", "good")
             self._shell_leave()
@@ -410,6 +412,7 @@ class _DesktopShellMixin:
             hide_minimized_windows()
         except Exception:
             self._log_error()
+        self._shell_keys_on()
         self._shell_layer_tick()
         self._shell_watch_tick()
         self.root.after(60000, lambda: _write_strikes(0))
@@ -442,6 +445,8 @@ class _DesktopShellMixin:
         if not SHELL_MODE or self._quitting:
             return
         try:
+            if self._shell_keys and desktop_running():    # someone started Explorer: let it have its keys straight away
+                self._shell_keys_off()
             self._shell_layer()
         except Exception:
             self._log_error()
@@ -522,6 +527,7 @@ class _DesktopShellMixin:
         """Explorer is the desktop again: ARCH becomes an ordinary app, without a restart."""
         global SHELL_MODE
         SHELL_MODE = False
+        self._shell_keys_off()
         self._bg_apps = []
         self._shell_bar_refresh()
         self._refresh_esc_label()
@@ -590,6 +596,7 @@ class _DesktopShellMixin:
         if SHELL_MODE:
             _write_strikes(0)
             try:
+                self._shell_keys_off()
                 self._shell_work_area(whole=True)
             except Exception:
                 pass

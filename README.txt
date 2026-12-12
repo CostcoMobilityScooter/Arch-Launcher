@@ -80,7 +80,9 @@ PC
   background    apps running without a window, like Steam and Discord by the clock (background steam opens it)
   shell on      make ARCH your whole desktop instead of Windows Explorer, from the next sign-in
                 shell off brings Explorer back. If ARCH ever fails to start twice, Explorer comes
-                back by itself. Stuck? Ctrl+Alt+Del → Task Manager → Run new task → explorer.exe
+                back by itself. Windows keys work as usual there: alt+tab, win (Start), win+arrows or
+                drag to an edge to snap, win+d desktop, win+e folders, win+r command line, win+1-9 windows,
+                win+s search, win+v clipboard, win+i settings, win+shift+s screenshot. Stuck? Ctrl+Alt+Del → Task Manager → Run new task → explorer.exe
 
 GAMES AND EXTRAS
   games         your game library with cover art: Steam, Epic, GOG, Riot, Xbox, Battle.net, EA, Ubisoft
